@@ -3,8 +3,10 @@
 import { useTexture } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import { SRGBColorSpace } from "three";
+import { groundEdgeHaze } from "@/lib/walk/gizaGroundLook";
 import { walkHeightGrid, type GizaTerrain } from "@/lib/walk/gizaTerrain";
 import { buildTerrainGeometry } from "@/lib/terrain";
+import { GizaGroundMaterial } from "./GizaGroundMaterial";
 
 const DRAPE_URL = "/walk/giza/drape.jpg";
 
@@ -12,6 +14,7 @@ const DRAPE_URL = "/walk/giza/drape.jpg";
 export function GizaGround({ terrain }: { terrain: GizaTerrain }) {
   const drape = useTexture(DRAPE_URL);
   const geometry = useMemo(() => buildTerrainGeometry(walkHeightGrid(terrain), [0, 0], 0, 1), [terrain]);
+  const edgeHaze = useMemo(() => groundEdgeHaze(terrain), [terrain]);
   useEffect(() => {
     drape.colorSpace = SRGBColorSpace;
     drape.anisotropy = 8;
@@ -19,7 +22,7 @@ export function GizaGround({ terrain }: { terrain: GizaTerrain }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial map={drape} roughness={1} metalness={0} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+      <GizaGroundMaterial drape={drape} edgeHaze={edgeHaze} />
     </mesh>
   );
 }

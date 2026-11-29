@@ -1,12 +1,22 @@
 /**
  * The walkable model of the three main pyramids of Giza, assembled from the layout: three cores of level courses,
- * lifted onto the prebuilt ground by the walk, with the walker starting at the origin, looking north.
+ * lifted onto the prebuilt ground by the walk, with the walker starting at the origin, looking north. The three small
+ * pyramids east of the Great Pyramid are added as first built only, and the three trenches beside them and the bed of
+ * the basalt pavement between them as cards: the scene draws their outlines on the ground.
  */
 
 import { seededRandom, type PlanPoint, type WalkModel } from "./enclosureModel";
+import { placeBasaltPavement } from "./gizaBasaltPavement";
+import { boatPitLandmarkPlaces, groundStripLandmarkPlace, placeBoatPits, type BoatPit, type GroundStrip } from "./gizaBoatPits";
 import { GIZA_HYPOTHESES } from "./gizaHypotheses";
+import { KHAFRE_INTERIOR, KHAFRE_INTERIOR_NOTE, KHAFRE_INTERIOR_SOURCES } from "./gizaKhafreInterior";
+import { KHUFU_INTERIOR, KHUFU_INTERIOR_NOTE, KHUFU_INTERIOR_SOURCES } from "./gizaKhufuInterior";
 import { GIZA_CENTRES_FROM_KHUFU, GIZA_MODEL_NOTE, GIZA_PYRAMIDS, GIZA_SOURCES, GIZA_SURVEY_AXES_ARCMIN, GIZA_WALK_RADIUS_M, GIZA_WALK_SCALE, GIZA_WALKER_START_FROM_KHUFU } from "./gizaLayout";
-import { pyramidField, yawOfAzimuthRad, type Pyramid } from "./pyramidModel";
+import { MENKAURE_INTERIOR, MENKAURE_INTERIOR_NOTE, MENKAURE_INTERIOR_SOURCES } from "./gizaMenkaureInterior";
+import { GIZA_QUEENS_PYRAMIDS, GIZA_QUEENS_SOURCES } from "./gizaQueensPyramids";
+import { GIZA_SURROUND_NOTE, GIZA_SURROUND_SOURCES, gizaSurroundLandmarkPlaces, gizaSurroundObstacles, gizaSurroundings } from "./gizaSurroundings";
+import { interiorLandmarkPlaces, type PyramidInterior } from "./pyramidInterior";
+import { pyramidField, yawOfAzimuthRad, type FirstBuiltPyramid, type Pyramid, type PyramidField } from "./pyramidModel";
 
 const COURSE_TONE_SEED = 1883;
 
@@ -26,13 +36,65 @@ export function gizaPyramids(): Pyramid[] {
   });
 }
 
+/** The small pyramids east of the Great Pyramid, placed from its centre along true north and east. */
+export function gizaQueensPyramids(): FirstBuiltPyramid[] {
+  const [khufuEast, khufuSouth] = gizaPyramids().find((pyramid) => pyramid.id === "khufu")!.centre;
+  return GIZA_QUEENS_PYRAMIDS.map(({ fromKhufu, ...figures }) => ({ ...figures, centre: [khufuEast + fromKhufu.eastM, khufuSouth + fromKhufu.southM] }));
+}
+
+/** The three rock-cut trenches east of the Great Pyramid, placed from its east side. */
+export function gizaBoatPits(): BoatPit[] {
+  return placeBoatPits(gizaPyramids().find((pyramid) => pyramid.id === "khufu")!);
+}
+
+/** The rock-cut bed of the basalt pavement east of the Great Pyramid, placed from its east side. */
+export function gizaBasaltPavement(): GroundStrip {
+  return placeBasaltPavement(gizaPyramids().find((pyramid) => pyramid.id === "khufu")!);
+}
+
+/** What a flat shape on the ground stands for, which decides how it is drawn. */
+export type GroundOutline = { strip: GroundStrip; kind: "cutting" | "pavement" };
+
+/** Every flat shape drawn on the Giza ground: the three trenches and the pavement bed. */
+export function gizaGroundOutlines(): GroundOutline[] {
+  return [...gizaBoatPits().map((strip) => ({ strip, kind: "cutting" as const })), { strip: gizaBasaltPavement(), kind: "pavement" }];
+}
+
+/** The interiors drawn, one to each main pyramid. Each is cut open on its own passage plane. */
+const GIZA_INTERIORS: readonly PyramidInterior[] = [KHUFU_INTERIOR, KHAFRE_INTERIOR, MENKAURE_INTERIOR];
+
+/** A place for each card inside a pyramid. */
+function interiorPlaces(pyramids: readonly Pyramid[]): PyramidField["landmarkPlaces"] {
+  const places = GIZA_INTERIORS.flatMap((interior) => {
+    const pyramid = pyramids.find((candidate) => candidate.id === interior.pyramidId);
+    return pyramid ? Object.entries(interiorLandmarkPlaces(pyramid, interior)) : [];
+  });
+  return Object.fromEntries(places);
+}
+
+const gizaNote = () => `${GIZA_MODEL_NOTE} ${GIZA_SURROUND_NOTE} ${KHUFU_INTERIOR_NOTE} ${KHAFRE_INTERIOR_NOTE} ${MENKAURE_INTERIOR_NOTE}`;
+
+/** The pyramids, with their interiors and a place for the card of each shape on the ground. Nothing of those shapes is in the field itself. */
+function gizaField(): PyramidField {
+  const field = pyramidField(gizaPyramids(), seededRandom(COURSE_TONE_SEED), gizaQueensPyramids());
+  const pavement = gizaBasaltPavement();
+  // [EST] The pavement's card reaches half its width from its middle, not half its length: it is broad, and a longer
+  // reach would take the Great Pyramid's own card from someone standing at the foot of the east face.
+  const pavementPlace = groundStripLandmarkPlace(pavement, pavement.endWidthsM[0] / 2);
+  const surroundings = gizaSurroundings(field.pyramids);
+  const landmarkPlaces = { ...field.landmarkPlaces, ...boatPitLandmarkPlaces(gizaBoatPits()), [pavement.id]: pavementPlace, ...gizaSurroundLandmarkPlaces(surroundings), ...interiorPlaces(field.pyramids) };
+  return { ...field, interiors: GIZA_INTERIORS, obstacles: [...field.obstacles, ...gizaSurroundObstacles(surroundings)], landmarkPlaces };
+}
+
 export const GIZA_MODEL: WalkModel = {
   enclosures: [],
   walkRadiusM: GIZA_WALK_RADIUS_M,
-  note: GIZA_MODEL_NOTE,
-  sources: Object.values(GIZA_SOURCES),
+  note: gizaNote(),
+  // The same work is cited by several files; the footer lists it once, by its address.
+  sources: [...Object.values(GIZA_SOURCES), ...Object.values(GIZA_QUEENS_SOURCES), KHUFU_INTERIOR_SOURCES.summary, KHUFU_INTERIOR_SOURCES.perring, ...Object.values(KHAFRE_INTERIOR_SOURCES), ...Object.values(MENKAURE_INTERIOR_SOURCES), ...GIZA_SURROUND_SOURCES]
+    .filter((source, index, all) => all.findIndex((other) => other.url === source.url) === index),
   hypotheses: GIZA_HYPOTHESES,
-  pyramidField: pyramidField(gizaPyramids(), seededRandom(COURSE_TONE_SEED)),
+  pyramidField: gizaField(),
   scale: GIZA_WALK_SCALE,
   terrainId: "giza",
 };

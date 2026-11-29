@@ -1,6 +1,8 @@
 """The Giza walk's ground: height lookup and the committed window."""
 
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +15,7 @@ def test_giza_terrain():
         ["node", "--experimental-strip-types", str(CHECK)],
         cwd=ATLAS,
         check=False,
+        env={**os.environ, "PYTHON": sys.executable},
         capture_output=True,
         text=True,
     )

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { BackSide, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute } from "three";
-import { EVENING_LIGHT, EVENING_SKY } from "./eveningLight";
+import { EVENING_LIGHT, EVENING_LOOK, EVENING_SKY, type WalkLook } from "./eveningLight";
 
 const HILL_RADIUS_M = 300;
 const SKY_RADIUS_M = 450;
@@ -25,10 +25,11 @@ const SKY_FRAGMENT = /* glsl */ `
   uniform vec3 glow;
   uniform vec3 sunDisc;
   uniform vec2 sunDiscRad;
+  uniform float horizonBand;
   varying vec3 skyDirection;
   void main() {
     vec3 direction = normalize(skyDirection);
-    float height = clamp(direction.y, 0.0, 1.0);
+    float height = clamp((direction.y - horizonBand) / (1.0 - horizonBand), 0.0, 1.0);
     float facingSun = 0.5 + 0.5 * dot(normalize(direction.xz + 1e-5), normalize(sunDirection.xz));
     float alongSun = clamp(dot(direction, sunDirection), 0.0, 1.0);
     vec3 horizon = mix(horizonAway, horizonSunward, facingSun * facingSun * facingSun * facingSun);
@@ -42,21 +43,22 @@ const SKY_FRAGMENT = /* glsl */ `
 /** A colour as the display shows it, for a shader that writes display values. */
 const displayColour = (hex: string) => new Color(hex).convertLinearToSRGB();
 
-function skyUniforms() {
-  const { zenith, horizonAway, horizonSunward, glow, sunDisc, sunDiscRad } = EVENING_SKY;
+function skyUniforms({ light, sky }: WalkLook) {
+  const { zenith, horizonAway, horizonSunward, glow, sunDisc, sunDiscRad, horizonBand } = sky;
   return {
-    sunDirection: { value: EVENING_LIGHT.sun.direction },
+    sunDirection: { value: light.sun.direction },
     zenith: { value: displayColour(zenith) },
     horizonAway: { value: displayColour(horizonAway) },
     horizonSunward: { value: displayColour(horizonSunward) },
     glow: { value: displayColour(glow) },
     sunDisc: { value: displayColour(sunDisc) },
     sunDiscRad: { value: [sunDiscRad.full, sunDiscRad.gone] },
+    horizonBand: { value: horizonBand },
   };
 }
 
-function SkyDome() {
-  const uniforms = useMemo(skyUniforms, []);
+function SkyDome({ look }: { look: WalkLook }) {
+  const uniforms = useMemo(() => skyUniforms(look), [look]);
   return (
     <mesh>
       <sphereGeometry args={[SKY_RADIUS_M, 48, 24]} />
@@ -99,11 +101,14 @@ function Hills({ groundLevelM }: { groundLevelM: number }) {
   );
 }
 
-/** What is too far to walk to: the evening sky with its sun, and the hills along the horizon. `scale` sets both further off, the same size to the eye. */
-export function ModelSky({ groundLevelM, scale = 1, hills = true }: { groundLevelM: number; scale?: number; hills?: boolean }) {
+/**
+ * What is too far to walk to: the sky with its sun, and the hills along the horizon. `scale` sets both further off,
+ * the same size to the eye. `look` is the evening unless a site names another; the hills are the evening's alone.
+ */
+export function ModelSky({ groundLevelM, scale = 1, hills = true, look = EVENING_LOOK }: { groundLevelM: number; scale?: number; hills?: boolean; look?: WalkLook }) {
   return (
     <group scale={scale}>
-      <SkyDome />
+      <SkyDome look={look} />
       {hills ? <Hills groundLevelM={groundLevelM / scale} /> : null}
     </group>
   );

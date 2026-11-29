@@ -11,25 +11,38 @@ import type { Vec3 } from "./walkMovement";
 
 /** Each pyramid's courses, casing and card raised by its base. Obstacles stay on the plan. */
 export function liftPyramidField(field: PyramidField, baseOffsetM: Readonly<Record<string, number>>): PyramidField {
-  const raised = (centre: PlanPoint) => offsetAt(field, baseOffsetM, centre);
+  const offsetM = withGroundsOf(field, baseOffsetM);
+  const raised = (centre: PlanPoint) => offsetAt(field, offsetM, centre);
   return {
     ...field,
     courses: field.courses.map((course) => liftBlock(course, raised([course.centre[0], course.centre[2]]))),
     standingCasing: field.standingCasing.map((frustum) => liftFrustum(frustum, raised(frustum.centre))),
     shadowSolids: field.shadowSolids.map((frustum) => liftFrustum(frustum, raised(frustum.centre))),
-    landmarkPlaces: liftPlaces(field.landmarkPlaces, baseOffsetM),
+    landmarkPlaces: liftPlaces(field.landmarkPlaces, offsetM),
     layerDrawings: liftLayers(field.layerDrawings, raised),
   };
 }
 
-/** Cards already placed on the unlifted field, raised with the pyramid they name. */
+/** The record's offsets, with one more for each pyramid that stands at the base level of the one it names in `groundOfId`. */
+export function withGroundsOf(field: PyramidField, baseOffsetM: Readonly<Record<string, number>>): Record<string, number> {
+  const borrowed = (field.firstBuiltOnly ?? []).map((pyramid) => [pyramid.id, baseOffsetM[pyramid.groundOfId] ?? 0] as const);
+  // A card inside a pyramid stands on that pyramid's base.
+  const inside = (field.interiors ?? []).flatMap((interior) => Object.keys(interior.cards).map((placeId) => [placeId, baseOffsetM[interior.pyramidId] ?? 0] as const));
+  return { ...Object.fromEntries([...borrowed, ...inside]), ...baseOffsetM };
+}
+
+/**
+ * Cards already placed on the unlifted field, raised with the pyramid they name. A card of a pyramid that borrows
+ * its base level is raised only if `baseOffsetM` has been through `withGroundsOf`.
+ */
 export function liftPlacedLandmarks(placed: readonly PlacedLandmark[], baseOffsetM: Readonly<Record<string, number>>): PlacedLandmark[] {
   return placed.map((item) => liftPlaced(item, baseOffsetM[item.landmark.placeId ?? ""] ?? 0));
 }
 
-function offsetAt(field: PyramidField, baseOffsetM: Readonly<Record<string, number>>, centre: PlanPoint): number {
-  const pyramid = field.pyramids.find((item) => item.centre[0] === centre[0] && item.centre[1] === centre[1]);
-  return pyramid ? baseOffsetM[pyramid.id] ?? 0 : 0;
+function offsetAt(field: PyramidField, offsetM: Readonly<Record<string, number>>, centre: PlanPoint): number {
+  const isHere = (item: { centre: PlanPoint }) => item.centre[0] === centre[0] && item.centre[1] === centre[1];
+  const id = field.pyramids.find(isHere)?.id ?? field.firstBuiltOnly?.find(isHere)?.id;
+  return id === undefined ? 0 : offsetM[id] ?? 0;
 }
 
 function liftBlock<BlockT extends Block>(block: BlockT, upM: number): BlockT {

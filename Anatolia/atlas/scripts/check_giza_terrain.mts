@@ -5,7 +5,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { register } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -94,11 +94,12 @@ const heightBytes = readFileSync(heightPath);
 const heightBuffer = heightBytes.buffer.slice(heightBytes.byteOffset, heightBytes.byteOffset + heightBytes.byteLength);
 const committed: GizaTerrain = { ...record, metres: decodeGizaHeight(heightBuffer, record) };
 const site = findWalkSite("Q12508");
-check("Giza stays a model with no photographs", site?.modelOnly === true && site.modelId === "giza-pyramids" && GIZA_MODEL.terrainId === "giza");
+check("Giza has its model on the terrain beside its photographs", site?.modelOnly !== true &&site.modelId === "giza-pyramids" && GIZA_MODEL.terrainId === "giza");
 check("the height file matches the record", heightBytes.byteLength === record.width * record.height * 2 && record.cellM === 15 && record.width * record.cellM === 6000 && createHash("sha256").update(heightBytes).digest("hex") === record.heightSha256);
-const sharedReliefCredit = reliefCreditFromPython();
+const sharedReliefCredit = terrainCreditFromPython("GIZA_RELIEF_CREDIT");
 check("one relief credit names Google, the preprint, the GLO-30 fill and CC BY", sameReliefCredit(record.reliefCredit, GIZA_SOURCES.relief.label, sharedReliefCredit) && GIZA_SOURCES.relief.url === GIZA_RELIEF_PAPER_URL && GIZA_SOURCES.relief.licenceUrl === GIZA_CC_BY_URL);
 check("the imagery credit names the Sentinel year", record.imageryCredit === `Contains modified Copernicus Sentinel data ${GIZA_SENTINEL_YEAR}` && record.imageryDay.startsWith(String(GIZA_SENTINEL_YEAR)) && GIZA_SOURCES.imagery.label === record.imageryCredit);
+check("the record says the pyramids were painted out of the picture", record.note.includes("painted out") && record.note === terrainCreditFromPython("GIZA_GROUND_NOTE"));
 check("the footprint note is in the record and the footer", record.note.includes("flattened") && GIZA_MODEL.note.includes("flattened") && GIZA_MODEL.note.includes("31 to 36 m") && record.note.includes("31 to 36 m"));
 
 for (const pyramid of gizaPyramids()) {
@@ -126,11 +127,15 @@ function sameReliefCredit(recordCredit: string, label: string, shared: string): 
     && recordCredit.includes(GIZA_CC_BY_URL);
 }
 
-function reliefCreditFromPython(): string {
+function terrainCreditFromPython(name: string): string {
   const scriptsDir = fileURLToPath(new URL(".", import.meta.url));
-  return execFileSync("python3", ["-c", "import terrain_credits; print(terrain_credits.GIZA_RELIEF_CREDIT, end='')"], {
+  // On Windows `python3` is the Store alias, not a Python: the pytest wrapper names its own interpreter, and the
+  // repository's virtualenv is tried before the bare name.
+  const virtualenv = fileURLToPath(new URL(process.platform === "win32" ? "../../../.venv/Scripts/python.exe" : "../../../.venv/bin/python", import.meta.url));
+  return execFileSync(process.env.PYTHON ?? (existsSync(virtualenv) ? virtualenv : "python3"), ["-c", `import terrain_credits; print(terrain_credits.${name}, end='')`], {
     cwd: scriptsDir,
     encoding: "utf8",
+    env: { ...process.env, PYTHONUTF8: "1" },
   });
 }
 

@@ -38,6 +38,8 @@ export type PlacedLandmark = {
   surrounds: boolean;
   /** How far above or below the walker's eyes it may be and still show its card, for something much taller than a pillar. */
   reachHeightM?: number;
+  /** A room inside a larger landmark, such as a chamber in a pyramid: its card wins over that of the landmark it is in. */
+  insideAnother?: boolean;
 };
 
 /** Where a landmark stands, before it is joined to its text. */
@@ -145,7 +147,7 @@ function isNoticed(placed: PlacedLandmark, position: Vec3, look: Vec3, isShown: 
 export function nearestLandmark(placed: readonly PlacedLandmark[], position: Vec3, look: Vec3, shownId: string | null = null): PlacedLandmark | null {
   const isShown = (candidate: PlacedLandmark) => candidate.landmark.id === shownId;
   const noticed = placed.filter((candidate) => isNoticed(candidate, position, look, isShown(candidate)));
-  const pillars = noticed.filter((candidate) => !candidate.surrounds);
+  const pillars = noticed.filter((candidate) => !candidate.surrounds || candidate.insideAnother);
   const candidates = pillars.length > 0 ? pillars : noticed;
   const rankM = (candidate: PlacedLandmark) => floorDistanceM(position, candidate.positionM) - (isShown(candidate) ? KEEP_EXTRA_M : 0);
   return candidates.reduce<PlacedLandmark | null>((best, candidate) => (best && rankM(best) <= rankM(candidate) ? best : candidate), null);

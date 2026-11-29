@@ -1,6 +1,6 @@
 import { register } from "node:module";
-import { MOVE_KEYS, intentFromKeys } from "../lib/walk/walkKeys.ts";
-import { LONGEST_COUNTED_FRAME_MS, SHUT_WHEEL_GATE, WHEEL_GRACE_MS, WHEEL_STILL_MS, climbAfterWheel, climbThisFrame, easeToward, moveLimits, moveStep, standingAt, startPosition, wheelGateAfterFrame, wheelGateAfterWheel, wishVelocity } from "../lib/walk/walkMovement.ts";
+import { MOVE_KEYS } from "../lib/walk/walkKeys.ts";
+import { easeToward, moveLimits, moveStep, standingAt, startPosition, wishVelocity } from "../lib/walk/walkMovement.ts";
 import type { MoveMode, MoveState, Vec3 } from "../lib/walk/walkMovement.ts";
 import { WALK_SITES, findWalkSite } from "../lib/walk/walkSites.ts";
 import { centralPillars, findPillar, modelBoxes, openingBearingDeg, perimeterPillars, pillarRingRadiusM, pointAtBearing } from "../lib/walk/enclosureModel.ts";
@@ -19,7 +19,6 @@ const { nearestLandmark, placeOnModel, placeOnPhotographs } = await import("../l
 const { placedLandmarks } = await import("../lib/walk/walkLandmarks.ts");
 const { hypothesisFootnote, toggledLayers } = await import("../lib/walk/hypothesisLayers.ts");
 const { LIMB_TAPER, armPath, reliefBoxes } = await import("../lib/walk/pillarRelief.ts");
-const { bevelInset, bevelledBlock } = await import("../lib/walk/blockBevel.ts");
 const { modelRoofs } = await import("../lib/walk/roofModel.ts");
 const { steppePlants, tuftBladeCorners } = await import("../lib/walk/steppePlants.ts");
 const { markerName, nameWidthPx, unclutteredNameIds } = await import("../lib/walk/markerNames.ts");
@@ -32,9 +31,7 @@ function check(label: string, condition: boolean): void {
   console.error("FAIL", label);
 }
 
-const near = (a: number, b: number, tolerance = 1e-9) => Math.abs(a - b) <= tolerance;
-const keys = (...codes: string[]) => intentFromKeys(new Set(codes));
-const speed = (velocity: Vec3) => Math.hypot(...velocity);
+const { EYE_M, LOOK_EAST, LOOK_NORTH, LOOK_SOUTH, REST, endOf, isClearOf, journey, keys, near, speed } = await import("./walkCheckKit.mts");
 
 // Keys
 check("W walks forward", keys("KeyW").forward === 1 && keys("KeyW").strafe === 0);
@@ -47,7 +44,6 @@ check("either Shift is fast", keys("ShiftRight").fast && keys("ShiftLeft").fast 
 check("mode and reset keys are not movement keys", !MOVE_KEYS.has("KeyF") && !MOVE_KEYS.has("KeyR") && MOVE_KEYS.has("KeyE"));
 
 // Wished velocity. three.js looks down -z by default, and right of that is +x.
-const LOOK_NORTH: Vec3 = [0, 0, -1];
 const LOOK_UP_NORTH: Vec3 = [0, 1, -1];
 const walkAhead = wishVelocity("walk", LOOK_NORTH, keys("KeyW"));
 check("walking forward follows the look direction", near(walkAhead[0], 0) && walkAhead[2] < 0 && walkAhead[1] === 0);
@@ -72,7 +68,6 @@ check("easing does not depend on the frame rate", near(easeToward(easeToward(0, 
 
 // Steps
 const LIMITS = moveLimits(1.65, 10);
-const REST: Vec3 = [0, 0, 0];
 
 function simulate(start: MoveState, mode: MoveMode, look: Vec3, codes: string[], seconds: number, frameS = 1 / 60): MoveState {
   let state = start;
@@ -93,32 +88,8 @@ check("distance barely depends on the frame rate", near(slowFrames.position[2], 
 const fenced = simulate(standing, "walk", LOOK_NORTH, ["KeyW", "ShiftLeft"], 10);
 check("the walker stops at the radius", near(fenced.position[2], -10) && fenced.position[1] === 1.65);
 
-const owed = climbAfterWheel(0, 100);
-check("scrolling down owes a climb, up a descent", owed > 0 && climbAfterWheel(0, -100) < 0);
-check("a wild wheel cannot owe more than 20 m", climbAfterWheel(0, 1e6) === 20);
-
-// The wheel gate: the zoom that entered the walk must not lift the walker off
-const FRAME_MS = 16;
-type GateStep = number | "wheel";
-/** The gate after a run of frames (each a duration in ms) and wheel events, from shut. */
-const gateAfter = (...steps: GateStep[]) => steps.reduce((gate, step) => (step === "wheel" ? wheelGateAfterWheel(gate) : wheelGateAfterFrame(gate, step)), SHUT_WHEEL_GATE);
-const frames = (forMs: number): GateStep[] => Array.from({ length: Math.ceil(forMs / FRAME_MS) }, () => FRAME_MS);
-/** A wheel still turning: one notch every `everyMs`, for `forMs`. */
-const turning = (everyMs: number, forMs: number): GateStep[] => Array.from({ length: Math.floor(forMs / everyMs) }, () => [...frames(everyMs), "wheel" as const]).flat();
-check("the gate starts shut", !SHUT_WHEEL_GATE.open);
-check("a wheel still turning as the walk appears never opens the gate, however long it turns", [16, 200, 700].every((everyMs) => !gateAfter(...turning(everyMs, 8000)).open));
-check("a wheel event inside the grace period does not count, even after a pause", WHEEL_STILL_MS < WHEEL_GRACE_MS && !gateAfter(...frames(WHEEL_GRACE_MS - 2 * FRAME_MS), "wheel").open);
-check("the first wheel event after the grace period counts when the wheel was still before it", gateAfter(...frames(WHEEL_GRACE_MS), "wheel").open);
-const zoomTail = turning(16, WHEEL_GRACE_MS + 400);
-check("after the tail of a zoom, a pause shorter than a moment is still the same gesture", !gateAfter(...zoomTail, ...frames(WHEEL_STILL_MS - 2 * FRAME_MS), "wheel").open);
-check("after the tail of a zoom and a pause, the wheel counts", gateAfter(...zoomTail, ...frames(WHEEL_STILL_MS), "wheel").open);
-check("once open the gate stays open through fast scrolling", gateAfter(...frames(WHEEL_GRACE_MS), "wheel", FRAME_MS, "wheel", "wheel").open);
-const STALL_MS = 6000;
-check("a stalled frame is not a pause: wheel events held up behind it do not open the gate", STALL_MS > WHEEL_GRACE_MS + WHEEL_STILL_MS && !gateAfter(...zoomTail, STALL_MS, "wheel").open && !gateAfter(STALL_MS, "wheel").open && LONGEST_COUNTED_FRAME_MS < WHEEL_STILL_MS);
-const glide = climbThisFrame(owed, 1 / 60);
-check("a wheel notch glides instead of jumping", glide > 0 && glide < owed / 2);
-check("a flier climbs by the wheel", near(moveStep(standing, "fly", LOOK_NORTH, keys(), LIMITS, 1 / 60, 0.5).position[1], 2.15));
-check("a walker ignores the wheel", moveStep(standing, "walk", LOOK_NORTH, keys(), LIMITS, 1 / 60, 0.5).position[1] === 1.65);
+const { walkInputChecks } = await import("./walkInputChecks.mts");
+for (const [label, passed] of walkInputChecks()) check(label, passed);
 
 const climbed = simulate(standing, "fly", LOOK_NORTH, ["KeyE", "ShiftLeft"], 10);
 check("flying stops at the ceiling", climbed.position[1] === LIMITS.flyCeilingM && LIMITS.flyCeilingM === 20);
@@ -243,7 +214,6 @@ check("a filled-in photographs position places just that landmark", filledIn.len
 check("an unknown site has no landmarks", placedLandmarks("nowhere", null).length === 0 && placedLandmarks("gobekli-tepe", GOBEKLI_TEPE_MODEL).length === landmarks.length);
 
 // Which card shows
-const EYE_M = 1.65;
 const shownAt = (position: Vec3, look: Vec3) => nearestLandmark(onModel, position, look)?.landmark.id ?? null;
 const [east43, , south43] = placedById("pillar-43").positionM;
 const twoMetresInside: Vec3 = [east43 * 0.7, EYE_M, enclosureD.centre[1] + (south43 - enclosureD.centre[1]) * 0.7];
@@ -318,28 +288,8 @@ check("an arm narrows towards the wrist", armBars.length === 2 * (arm.length - 1
 check("each limb narrows to its far end: the elbow is one width and the forearm ends as wide as the wrist", near(armBars[0].size[1] * LIMB_TAPER, armBars[1].size[1]) && near(armBars[1].size[1] * LIMB_TAPER, 0.11));
 check("the relief stays on the shafts", relief.every((box) => box.centre[1] > enclosureD.centralPair.pedestalHeightM && box.centre[1] < tallestShaftM - enclosureD.centralPair.pillar.headHeightM));
 
-// The block with worn edges
-const wornBlock = bevelledBlock();
-const wornVertexCount = wornBlock.positions.length / 3;
-check("the worn block has three vertices at each corner, and 44 triangles", wornVertexCount === 24 && wornBlock.normals.length === 72 && wornBlock.triangles.length === 3 * 44);
-const sidesOfTriangles = new Map<string, number>();
-wornBlock.triangles.forEach((vertex, index) => {
-  const next = wornBlock.triangles[index - (index % 3) + ((index + 1) % 3)];
-  sidesOfTriangles.set(`${vertex}>${next}`, (sidesOfTriangles.get(`${vertex}>${next}`) ?? 0) + 1);
-});
-check(
-  "the worn block is closed: every side is shared by two triangles that agree which way is out",
-  [...sidesOfTriangles].every(([side, count]) => count === 1 && sidesOfTriangles.get(side.split(">").reverse().join(">")) === 1),
-);
-const wornVertexMoves = Array.from({ length: wornVertexCount }, (_, vertex) => {
-  const corner = [0, 1, 2].map((axis) => Math.sign(wornBlock.positions[3 * vertex + axis])) as [number, number, number];
-  const faceAxis = [0, 1, 2].find((axis) => wornBlock.normals[3 * vertex + axis] !== 0)!;
-  return { corner, faceAxis, inset: bevelInset(corner, faceAxis), normal: wornBlock.normals[3 * vertex + faceAxis] };
-});
-check(
-  "each vertex of the worn block faces out of its own face and moves inwards across it, never along its normal",
-  wornVertexMoves.every(({ corner, faceAxis, inset, normal }) => normal === corner[faceAxis] && inset.every((move, axis) => move === (axis === faceAxis ? 0 : -corner[axis]))),
-);
+const { wornBlockChecks } = await import("./wornBlockChecks.mts");
+for (const [label, passed] of wornBlockChecks()) check(label, passed);
 
 const { hypotheses } = GOBEKLI_TEPE_MODEL;
 check("every hypothesis layer says whose it is and cites a source", hypotheses.length >= 2 && hypotheses.every((layer) => layer.note.length > 60 && layer.sources.length > 0 && layer.sources.every((source) => source.url.startsWith("https://"))));
@@ -517,41 +467,10 @@ for (const layer of karahanLayers) {
 check("the Göbekli layers show from the start and need no viewpoint", hypotheses.every((layer) => layer.viewpoint === undefined));
 check("the Karahan footnote names the layer shown", hypothesisFootnote(karahanLayers, ["backfill"]).includes("Buried on purpose"));
 
-// Turning by the keys, for a visitor without a mouse
-const { lookStep } = await import("../lib/walk/walkMovement.ts");
-type LookState = Parameters<typeof lookStep>[0];
-const STILL_VIEW: LookState = { yawRad: 0, pitchRad: 0, yawRadPerS: 0, pitchRadPerS: 0 };
-const lookFor = (codes: string[], seconds: number, frameS = 1 / 60, from = STILL_VIEW) => {
-  let view = from;
-  for (let elapsed = 0; elapsed < seconds - 1e-9; elapsed += frameS) view = lookStep(view, keys(...codes), frameS);
-  return view;
-};
-const turnedRight = lookFor(["ArrowRight"], 1);
-check("the right arrow turns the view to the right, which three.js counts as a negative turn", turnedRight.yawRad < -1 && turnedRight.pitchRad === 0 && lookFor(["ArrowLeft"], 1).yawRad > 1);
-check("a turn eases in instead of starting at full speed", Math.abs(lookFor(["ArrowRight"], 1 / 60).yawRadPerS) < Math.abs(turnedRight.yawRadPerS) / 2);
-check("a turn barely depends on the frame rate", near(lookFor(["ArrowRight"], 1, 1 / 20).yawRad, turnedRight.yawRad, 0.08));
-const settled = lookFor([], 3, 1 / 60, turnedRight);
-check("a released turn coasts to exactly still, so a view at rest is left to the mouse", settled.yawRadPerS === 0 && settled.yawRad < turnedRight.yawRad && lookStep(STILL_VIEW, keys("KeyW"), 1 / 60).yawRad === 0);
-check("Page Up tilts the view up and stops short of straight up", lookFor(["PageUp"], 5).pitchRad > 1.4 && lookFor(["PageUp"], 5).pitchRad < Math.PI / 2 && lookFor(["PageDown"], 5).pitchRad < -1.4);
-check("a steeper tilt set by the mouse is kept", lookStep({ ...STILL_VIEW, pitchRad: 1.55 }, keys(), 1 / 60).pitchRad === 1.55);
 
 // Collision: a walker is kept out of walls and pillars, a flyer is not
 const { modelObstacles } = await import("../lib/walk/modelObstacles.ts");
-const { HIGHEST_STEP_M, WALKER_RADIUS_M, obstructedBy, pushedOut } = await import("../lib/walk/walkObstacles.ts");
-type Obstacles = ReturnType<typeof modelObstacles>;
-type Limits = ReturnType<typeof moveLimits>;
-const isClearOf = (obstacles: Obstacles, [east, south]: PlanPoint) => obstacles.every((obstacle) => { const [toEast, toSouth] = pushedOut([east, south], obstacle); return near(toEast, east, 1e-6) && near(toSouth, south, 1e-6); });
-/** Every frame of someone holding W from a plan point, looking one way. */
-function journey(limits: Limits, from: PlanPoint, look: Vec3, seconds: number, mode: MoveMode = "walk"): PlanPoint[] {
-  let state: MoveState = { position: standingAt(limits, from[0], from[1]), velocity: REST };
-  return Array.from({ length: Math.round(seconds * 60) }, () => {
-    state = moveStep(state, mode, look, keys("KeyW"), limits, 1 / 60);
-    return [state.position[0], state.position[2]] as PlanPoint;
-  });
-}
-const endOf = (path: PlanPoint[]) => path[path.length - 1];
-const LOOK_EAST: Vec3 = [1, 0, 0];
-const LOOK_SOUTH: Vec3 = [0, 0, 1];
+const { HIGHEST_STEP_M, WALKER_RADIUS_M, obstructedBy } = await import("../lib/walk/walkObstacles.ts");
 const gobekliObstacles = modelObstacles(GOBEKLI_TEPE_MODEL);
 const FLAT = () => 0;
 const gobekliLimits = moveLimits(EYE_M, walkRadiusM, FLAT, obstructedBy(gobekliObstacles, FLAT));
@@ -605,21 +524,8 @@ check("AA's bench is stepped onto, and the two steps at its south end climb to t
 check("a walker may step off the terrace down into AB", groundAt([abEast, abWalls.southM + 1]) === 0 && groundAt(endOf(journey(karahanWalkLimits, [abEast, abWalls.southM + 1], LOOK_NORTH, 2))) < -1);
 
 // The photographs' sharp viewpoints: where the training cameras stood, and the fade away from them.
-const { GONE_BEYOND_M, SHARP_WITHIN_M, nearestViewpointDistanceM, splatOpacityAt, standingViewpoint, steppedViewpointIndex } = await import("../lib/walk/photoViewpoints.ts");
-const { photoViewpoints } = await import("../lib/walk/walkViewpoints.ts");
-const gobekliViewpoints = photoViewpoints("gobekli-tepe");
-const twoCameras = [{ positionM: [0, 2, 0], lookAtM: [0, 0, -10] }, { positionM: [30, 2, 0], lookAtM: [30, 2, -10] }] as const;
-check("the distance to the nearest camera is measured in all three directions", near(nearestViewpointDistanceM(twoCameras, [27, 6, 0]), 5) && nearestViewpointDistanceM([], [0, 0, 0]) === Infinity);
-check("the splat is whole near a camera and gone far from every one", splatOpacityAt(twoCameras, [0, 2, SHARP_WITHIN_M]) === 1 && splatOpacityAt(twoCameras, [15, 2 + GONE_BEYOND_M, 0]) === 0);
-const fadingOut = [8, 12, 16, 20].map((away) => splatOpacityAt(twoCameras, [0, 2, away]));
-check("between the two it fades steadily, with no jump", fadingOut.every((opacity, index) => opacity > 0 && opacity < 1 && (index === 0 || opacity < fadingOut[index - 1])) && near(splatOpacityAt(twoCameras, [0, 2, (SHARP_WITHIN_M + GONE_BEYOND_M) / 2]), 0.5));
-check("a site with no cameras listed is drawn in full", splatOpacityAt([], [99, 99, 99]) === 1 && photoViewpoints("nowhere").length === 0);
-check("stepping goes round and round, and starts at the first or the last", steppedViewpointIndex(null, 1, 3) === 0 && steppedViewpointIndex(null, -1, 3) === 2 && steppedViewpointIndex(2, 1, 3) === 0 && steppedViewpointIndex(0, -1, 3) === 2);
-const stood = standingViewpoint(twoCameras[0], 1.65);
-check("the walker stands under the camera and looks the way it looked", stood.standAt.join() === "0,0" && near(stood.lookAt[1], -0.35) && stood.lookAt[2] === -10);
-check("each site's photographs have a few dozen viewpoints at most", ["gobekli-tepe", "karahan-tepe"].every((id) => photoViewpoints(id).length > 0 && photoViewpoints(id).length <= 40));
-check("the walker starts at a sharp viewpoint", WALK_SITES.every((site) => splatOpacityAt(photoViewpoints(site.id), startPosition(moveLimits(site.eyeHeightM, site.walkRadiusM))) === 1));
-check("every landmark placed in the photographs can be read with the splat still showing", placeOnPhotographs(GOBEKLI_TEPE_LANDMARKS).every(({ markerM }) => splatOpacityAt(gobekliViewpoints, [markerM[0], 1.65, markerM[2]]) > 0.25));
+const { photoViewpointChecks } = await import("./photoViewpointChecks.mts");
+for (const [label, passed] of photoViewpointChecks()) check(label, passed);
 
 // The landmark card's tab row. That every landmark a question names exists is checked in check_theories.mts.
 const { LANDMARK_TABS, tabIndexAfterKey } = await import("../lib/walk/landmarkTabs.ts");
@@ -627,54 +533,10 @@ check("the card opens on its own text, with the open questions second", LANDMARK
 check("the arrows move round the tabs, Home and End go to the ends, and other keys are left alone", tabIndexAfterKey("ArrowRight", 1, 2) === 0 && tabIndexAfterKey("ArrowLeft", 0, 2) === 1 && tabIndexAfterKey("Home", 1, 2) === 0 && tabIndexAfterKey("End", 0, 2) === 1 && tabIndexAfterKey("KeyW", 0, 2) === null);
 
 // Giza: three pyramids from Petrie's figures, at a scale of their own that leaves the two pillar sites as they were
-const { GIZA_MODEL } = await import("../lib/walk/gizaModel.ts");
-const { GIZA_DIRECT_DISTANCES_M, GIZA_PYRAMIDS } = await import("../lib/walk/gizaLayout.ts");
-const { GIZA_LANDMARKS } = await import("../lib/walk/gizaLandmarks.ts");
-const { casingSideAtM, coreSideAtM, heightFromSlopeM } = await import("../lib/walk/pyramidModel.ts");
+const { gizaWalkChecks } = await import("./gizaWalkChecks.mts");
 const { BUILDING_SCALE, walkScaleOf } = await import("../lib/walk/walkScale.ts");
-const giza = GIZA_MODEL.pyramidField!;
-const gizaSite = findWalkSite("Q12508");
-const pyramidOf = (id: string) => giza.pyramids.find((pyramid) => pyramid.id === id)!;
-const centresApart = (first: string, second: string) => apart(pyramidOf(first).centre, pyramidOf(second).centre);
-check("Giza is a walk site with a model, no photographs, and the two globe cards that offer it", gizaSite?.modelId === "giza-pyramids" && gizaSite.modelOnly === true && gizaSite.globeCardIds?.join() === "Q12508,Q37200" && placedLandmarks("Q12508", null).length === 0);
-check("the three pyramids are drawn, largest first", giza.pyramids.map((pyramid) => pyramid.id).join() === "khufu,khafre,menkaure" && GIZA_PYRAMIDS.length === 3);
-// Petrie gives each height with its error: 7, 13 and 15 inches. Half a metre covers the widest.
-check("each published height follows from the published base and slope", giza.pyramids.every((pyramid) => near(heightFromSlopeM(pyramid.casingBaseM, pyramid.faceAngleDeg), pyramid.originalHeightM, 0.5)));
-check("the Great Pyramid's figures are those of the facts file: 9068.8 inches a side, turned 3′43″ west of north", near(pyramidOf("khufu").casingBaseM, 230.35, 0.005) && near(pyramidOf("khufu").azimuthArcmin, -(3 + 43 / 60)) && pyramidOf("menkaure").azimuthArcmin > 0);
-check("each core stands inside its casing and below its first height", giza.pyramids.every((pyramid) => pyramid.coreBaseM < pyramid.casingBaseM && pyramid.presentHeightM < pyramid.originalHeightM && coreSideAtM(pyramid, pyramid.presentHeightM) > 0 && coreSideAtM(pyramid, pyramid.presentHeightM) <= casingSideAtM(pyramid, pyramid.presentHeightM) + 1e-9));
-check("the casing narrows to a point at the published height", giza.pyramids.every((pyramid) => near(casingSideAtM(pyramid, 0), pyramid.casingBaseM) && casingSideAtM(pyramid, pyramid.originalHeightM) === 0));
-check("the centres stand apart by Petrie's straight distances, which the layout does not use", near(centresApart("khufu", "khafre"), GIZA_DIRECT_DISTANCES_M.khufuToKhafre, 0.01) && near(centresApart("khufu", "menkaure"), GIZA_DIRECT_DISTANCES_M.khufuToMenkaure, 0.01));
-check("each lies south-west of the one before", ["khafre", "menkaure"].every((id, index) => { const [before, here] = [pyramidOf(["khufu", "khafre"][index]).centre, pyramidOf(id).centre]; return here[0] < before[0] && here[1] > before[1]; }));
-check("no two pyramids overlap", giza.pyramids.every((pyramid, index) => giza.pyramids.slice(index + 1).every((other) => apart(pyramid.centre, other.centre) > (pyramid.casingBaseM + other.casingBaseM) / Math.SQRT2)));
-const coursesOf = (id: string) => giza.courses.filter((course) => course.centre[0] === pyramidOf(id).centre[0]);
-check("the courses of a core stack from the ground to its top, each narrower than the one below", giza.pyramids.every((pyramid) => {
-  const courses = coursesOf(pyramid.id);
-  const topM = pyramid.casingStandsFromM ?? pyramid.presentHeightM;
-  const stacked = courses.every((course, index) => near(course.centre[1] - course.size[1] / 2, index * course.size[1], 1e-6) && (index === 0 || course.size[0] < courses[index - 1].size[0]));
-  return stacked && near(courses.length * courses[0].size[1], topM, 1e-6) && near(courses[0].size[0], pyramid.coreBaseM) && near(courses[0].size[1], pyramid.courseHeightM, 0.05);
-}));
-check("the model is light: a few hundred blocks in all", giza.courses.length > 200 && giza.courses.length < 600 && GIZA_MODEL.enclosures.length === 0);
-check("Khafre keeps a cap of casing up to its present top, and only Khafre", giza.standingCasing.length === 1 && giza.standingCasing[0].topM === pyramidOf("khafre").presentHeightM && near(giza.standingCasing[0].bottomSideM, casingSideAtM(pyramidOf("khafre"), giza.standingCasing[0].bottomM)));
-check("each shadow solid stands inside its core", giza.shadowSolids.length === 3 && giza.shadowSolids.every((solid, index) => solid.bottomSideM < giza.pyramids[index].coreBaseM && solid.topM === giza.pyramids[index].presentHeightM));
-const gizaObstacles = modelObstacles(GIZA_MODEL);
-const gizaScale = walkScaleOf(GIZA_MODEL);
-const gizaLimits = moveLimits(EYE_M, GIZA_MODEL.walkRadiusM, FLAT, obstructedBy(gizaObstacles, FLAT), gizaScale);
-const farthestCornerM = Math.max(...giza.pyramids.map((pyramid) => Math.hypot(...pyramid.centre) + pyramid.casingBaseM / Math.SQRT2));
-check("the start is free, and every pyramid can be walked round inside the walk radius", gizaObstacles.length === 3 && isClearOf(gizaObstacles, [0, 0]) && farthestCornerM + 10 < GIZA_MODEL.walkRadiusM && gizaSite?.walkRadiusM === GIZA_MODEL.walkRadiusM);
-check("the shadow map reaches every pyramid and the fly ceiling clears the tallest", gizaScale.shadowReachM > farthestCornerM && gizaLimits.flyCeilingM > pyramidOf("khufu").originalHeightM && gizaLimits.flyRadiusM < 300 * gizaScale.backdropFactor);
-const khafre = pyramidOf("khafre");
-const intoKhafre = journey(gizaLimits, [khafre.centre[0], khafre.centre[1] + khafre.coreBaseM / 2 + 40], LOOK_NORTH, 20);
-check("a walker heading at a pyramid is stopped at its foot", intoKhafre.every((point) => isClearOf(gizaObstacles, point)) && near(endOf(intoKhafre)[1], khafre.centre[1] + khafre.coreBaseM / 2 + WALKER_RADIUS_M, 0.3));
-check("a flyer on the same course passes over it", endOf(journey(gizaLimits, [khafre.centre[0], khafre.centre[1] + khafre.coreBaseM / 2 + 40], LOOK_NORTH, 20, "fly"))[1] < khafre.centre[1]);
-check("Giza is crossed five times faster", near(speed(moveStep({ position: [0, EYE_M, 0], velocity: REST }, "walk", LOOK_NORTH, keys("KeyW"), gizaLimits, 10).velocity), 5 * speed(walkAhead), 1e-6));
-const gizaPlaced = placeOnModel(GIZA_LANDMARKS.landmarks, GIZA_MODEL);
-check("each Giza landmark has a source, two to four sentences and a pyramid of the model", gizaPlaced.length === 3 && GIZA_LANDMARKS.landmarks.every((landmark) => landmark.source.url.startsWith("https://") && landmark.source.label.length > 10 && giza.landmarkPlaces[landmark.placeId ?? ""] !== undefined && [2, 3, 4].includes(landmark.description.split(/(?<=[.″])\s+(?=[A-Z])/).length)));
-const atKhafresFoot: Vec3 = [khafre.centre[0], EYE_M, khafre.centre[1] + khafre.coreBaseM / 2 + 5];
-const aboveKhufu: Vec3 = [pyramidOf("khufu").centre[0], 180, pyramidOf("khufu").centre[1]];
-check("a pyramid's card shows at its foot, and to a flyer over its top, and no card shows at the start", nearestLandmark(gizaPlaced, atKhafresFoot, LOOK_EAST)?.landmark.id === "khafre" && nearestLandmark(gizaPlaced, aboveKhufu, LOOK_EAST)?.landmark.id === "khufu" && nearestLandmark(gizaPlaced, [0, EYE_M, 0], LOOK_NORTH) === null);
+for (const [label, passed] of gizaWalkChecks()) check(label, passed);
 check("a pillar is still out of reach from 12 m above it", nearestLandmark(placeOnModel(GOBEKLI_TEPE_LANDMARKS.landmarks, GOBEKLI_TEPE_MODEL), [enclosureD.centre[0], 20, enclosureD.centre[1]], LOOK_NORTH) === null);
-check("Giza's one layer is the casing as built, off until asked for, and drawn up to each published height", GIZA_MODEL.hypotheses.map((layer) => layer.id).join() === "casing" && GIZA_MODEL.hypotheses[0].sources.length === 3 && Math.max(...(giza.layerDrawings.casing ?? []).map((part) => part.topM)) === pyramidOf("khufu").originalHeightM && (giza.layerDrawings.casing ?? []).filter((part) => part.tone === "granite").length === 1);
-check("the footer names the layer while it is on", hypothesisFootnote(GIZA_MODEL.hypotheses, ["casing"]).includes("Casing and point as first built"));
 // The scale is Giza's alone.
 const pillarSiteLimits = [gobekliLimits, karahanWalkLimits];
 check("the two pillar sites name no scale and so keep the building scale", [GOBEKLI_TEPE_MODEL, KARAHAN_TEPE_MODEL].every((model) => model.scale === undefined && JSON.stringify(walkScaleOf(model)) === JSON.stringify(BUILDING_SCALE)) && JSON.stringify(BUILDING_SCALE) === JSON.stringify({ speedFactor: 1, highestCeilingM: 40, shadowReachM: 128, backdropFactor: 1, markerScale: 1 }));

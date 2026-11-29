@@ -1,7 +1,7 @@
 "use client";
 
 import type { WalkModel } from "@/lib/walk/enclosureModel";
-import { hypothesisFootnote, type HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
+import { hypothesisFootnote, measuredFootnote, type HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
 import type { WalkSite } from "@/lib/walk/walkSites";
 import styles from "./WalkView.module.css";
 
@@ -54,10 +54,12 @@ type SourceFootnoteProps = { site: WalkSite; model: WalkModel | null; hypotheses
 /** Says what the reconstruction on screen is made from, and so how far to trust it. Limits and sources open on request. */
 export function SourceFootnote({ site, model, hypotheses }: SourceFootnoteProps) {
   const conjecture = model ? hypothesisFootnote(model.hypotheses, hypotheses) : "";
+  const cutOpen = model ? measuredFootnote(model.hypotheses, hypotheses) : "";
   return (
     <footer className={styles.footer} data-role="walk-footnote">
       {model ? MODEL_SUMMARY : PHOTOGRAPHS_SUMMARY}
       {conjecture ? <strong> {conjecture}</strong> : null}
+      {cutOpen ? <strong> {cutOpen}</strong> : null}
       <details>
         <summary>Limits and sources</summary>
         {model ? <ModelLimits model={model} /> : <PhotographLimits site={site} />}

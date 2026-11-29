@@ -29,12 +29,13 @@ SEARCH_RADIUS_M = 1600.0
 
 @dataclass(frozen=True)
 class PyramidPlan:
-    """One pyramid in walk metres: east, south, and the casing base."""
+    """One pyramid in walk metres: east, south, the casing base, and the height that stands today."""
 
     id: str
     east_m: float
     south_m: float
     base_m: float
+    height_m: float = 0.0
 
 
 @dataclass(frozen=True)

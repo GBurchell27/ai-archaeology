@@ -1,8 +1,13 @@
 import type { WebGLProgramParametersWithUniforms } from "three";
 
 // Worked limestone for instanced blocks: weathering in tall soft patches and a fine grain, computed from world metres,
-// so a face in shade is not one flat grey and nothing tiles. Four noise lookups: light enough for an integrated GPU.
-const STONE_TONE = /* glsl */ `
+// so a face in shade is not one flat grey and nothing tiles.
+
+/** A figure as a shader literal, to the millimetre. */
+export const glslNumber = (value: number) => value.toFixed(3);
+
+/** The fragment's place in the world and a value noise over it, for any stone shader that starts with `addStoneMetres`. */
+const STONE_NOISE = /* glsl */ `
   varying vec3 stoneMetres;
   float stoneHash(vec3 cell) {
     cell = fract(cell * vec3(0.1031, 0.103, 0.0973));
@@ -20,6 +25,27 @@ const STONE_TONE = /* glsl */ `
     float highFar = mix(stoneHash(cell + step.yxx), stoneHash(cell + step.xxx), blend.x);
     return mix(mix(lowNear, highNear, blend.y), mix(lowFar, highFar, blend.y), blend.z);
   }
+`;
+
+/**
+ * Shader functions for stone seen from arm's length and from a kilometre off: pass them to `addStoneMetres`. A grain
+ * that has faded out costs no noise lookup.
+ */
+export const STONE_FADE = /* glsl */ `
+  // Fades a pattern of this size out before it is finer than a pixel, so it never shimmers far away.
+  float shownAt(float sizeM, float pixelM) {
+    return clamp(2.0 - 2.0 * pixelM / sizeM, 0.0, 1.0);
+  }
+  float masonryGrain(float sizeM, float pixelM) {
+    float shown = shownAt(sizeM, pixelM);
+    if (shown <= 0.0) return 0.0;
+    return (stoneNoise(stoneMetres / sizeM + sizeM * 57.0) - 0.5) * shown;
+  }
+`;
+
+// The tone of the pillar sites' stones. Four noise lookups: light enough for an integrated GPU. Its text is left as it
+// was, with its own grain, so those sites compile the shader they always did.
+const STONE_TONE = /* glsl */ `
   // A grain fades out before it is finer than a pixel, so it never shimmers far away.
   float stoneGrain(float sizeM, float pixelM) {
     return (stoneNoise(stoneMetres / sizeM + sizeM * 57.0) - 0.5) * clamp(2.0 - 2.0 * pixelM / sizeM, 0.0, 1.0);
@@ -53,11 +79,20 @@ const WORLD_METRES = /* glsl */ `
 `;
 
 /**
+ * An `onBeforeCompile` step: gives the fragment shader `stoneMetres`, its place in the world, and `stoneNoise` over
+ * it, then the shader functions of `stoneFunctions`, which may use both.
+ */
+export function addStoneMetres(shader: WebGLProgramParametersWithUniforms, stoneFunctions = ""): void {
+  shader.vertexShader = `varying vec3 stoneMetres;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\n${WORLD_METRES}`);
+  shader.fragmentShader = `${STONE_NOISE}${stoneFunctions}\n${shader.fragmentShader}`;
+}
+
+/**
  * An `onBeforeCompile` for a standard material: multiplies its colour by the stone tone at each fragment's place in
  * the world. With `floorM`, the height of the floor the stones stand on, they are also darker where they meet it.
  */
 export function addStoneGrain(shader: WebGLProgramParametersWithUniforms, floorM: number | null = null): void {
-  shader.vertexShader = `varying vec3 stoneMetres;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\n${WORLD_METRES}`);
+  addStoneMetres(shader, STONE_TONE);
   const contact = floorM === null ? "" : floorContact(floorM);
-  shader.fragmentShader = `${STONE_TONE}\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>\n  diffuseColor.rgb *= stoneTone();${contact}`);
+  shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\n  diffuseColor.rgb *= stoneTone();${contact}`);
 }

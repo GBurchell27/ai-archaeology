@@ -6,6 +6,9 @@ import type { Block } from "@/lib/walk/enclosureModel";
 import { addStoneGrain } from "./stoneGrain";
 import { addShadedArrises, addWornEdges } from "./wornEdges";
 
+/** The shader steps of one kind of stone, and a key that tells its program from every other. Keep the same object between renders. */
+export type StoneShader = { compile: (shader: WebGLProgramParametersWithUniforms) => void; cacheKey: string };
+
 type InstancedBlocksProps = {
   blocks: readonly Block[];
   colour: string;
@@ -16,6 +19,8 @@ type InstancedBlocksProps = {
   wornEdgeM?: number;
   /** The height of the floor grained blocks stand on, which darkens their feet. Null for blocks that stand on no floor. */
   floorM?: number | null;
+  /** Another stone for grained blocks, in place of the worked limestone above. Its blocks must be plain boxes. */
+  stoneShader?: StoneShader;
   /** The unit geometry every block scales: a box, a ball, a cone. */
   children: ReactNode;
 };
@@ -35,9 +40,11 @@ function useStoneShader(wornEdgeM: number, floorM: number | null) {
 }
 
 /** Many blocks of one shape and one base colour as a single instanced mesh. */
-export function InstancedBlocks({ blocks, colour, castShadow = true, grained = false, wornEdgeM = 0, floorM = null, children }: InstancedBlocksProps) {
+export function InstancedBlocks({ blocks, colour, castShadow = true, grained = false, wornEdgeM = 0, floorM = null, stoneShader, children }: InstancedBlocksProps) {
   const mesh = useRef<InstancedMesh>(null);
-  const [compileStone, stoneKey] = useStoneShader(wornEdgeM, floorM);
+  const [compileWorked, workedKey] = useStoneShader(wornEdgeM, floorM);
+  const compileStone = stoneShader?.compile ?? compileWorked;
+  const stoneKey = useMemo(() => (stoneShader ? () => stoneShader.cacheKey : workedKey), [stoneShader, workedKey]);
 
   useLayoutEffect(() => {
     const instances = mesh.current;

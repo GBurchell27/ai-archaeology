@@ -87,7 +87,8 @@ const EXACT_HOSTS = new Set([
   "archaeology.org",
   "archive.archaeology.org",
   "phys.org",
-  "www.ronaldbirdsall.com",
+  "www.ronaldbirdsall.com", // one table only: the course levels of Petrie's Plate viii (lib/walk/gizaCourses.ts)
+  "archive.org", // exact host: scans of public-domain books, cited by leaf
   "github.com", // the project's own repository docs; exact host only, so no gists, raw files or user pages
 ]);
 

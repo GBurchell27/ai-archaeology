@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { walkReturn } from "@/lib/globe/walkHandoff";
 import type { WalkModel } from "@/lib/walk/enclosureModel";
-import type { HypothesisLayer, HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
+import { conjecturalLayers, type HypothesisLayer, type HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
 import type { PlacedLandmark } from "@/lib/walk/landmarks";
 import type { MoveMode } from "@/lib/walk/walkMovement";
 import type { WalkSite } from "@/lib/walk/walkSites";
@@ -171,7 +171,7 @@ function WalkColumn({ siteId, hasModel, model, source, open, locked, mode, nearL
           <HypothesisPanel layers={model.hypotheses} active={hypotheses} locked={locked} onToggle={actions.onToggleHypothesis} onShow={actions.onShowLayer} />
         ) : null}
         <WalkSettings
-          locked={locked} hasModel={hasModel} hasLayers={Boolean(model && model.hypotheses.length > 0)} ready={open}
+          locked={locked} hasModel={hasModel} hasLayers={Boolean(model && conjecturalLayers(model.hypotheses).length > 0)} ready={open}
           source={source} mode={mode} onChooseSource={actions.onChooseSource} onToggleMode={actions.onToggleMode}
         />
       </div>

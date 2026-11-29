@@ -55,9 +55,19 @@ export const WALK_SITES: readonly WalkSite[] = [
   // A fragment from 17 photographs. The walker starts where Gir_Ke_el3.jpg was taken; the scale is an estimate.
   // The radius and alignment are for that fragment: the model brings its own radius.
   walkSite("karahan-tepe", "Karahan Tepe", 25, { position: [-0.87, 1.79, -4.87], rotation: [-1.221, -1.146, -1.227], scale: 2 }, "karahan-tepe-structures"),
-  // A model only. The id is the world-catalogue id of the pyramid complex, so the globe card, the reading list and the
-  // questions are found under the id the walk has; the Great Pyramid's card offers the same walk. The radius is the model's.
-  { ...walkSite("Q12508", "Giza pyramids", 820, UNTUNED_ALIGNMENT, "giza-pyramids"), modelOnly: true, globeCardIds: ["Q12508", "Q37200"] },
+  // The id is the world-catalogue id of the pyramid complex, so the globe card, the reading list and the questions are
+  // found under the id the walk has; the Great Pyramid's card offers the same walk.
+  // The photographs are of the Great Sphinx alone, in a frame of their own: the splat is not placed in the model, and
+  // the model's Sphinx of boxes is not shown with it. [EST] The radius of 160 m is for the photographs, a little past
+  // their farthest sharp viewpoint, 150 m from the start; the model brings its own radius. The walker starts where The_Great_Sphinx_of_Giza_14802854902.jpg was taken,
+  // levelled from the photographers' cameras. The scale of 19.5 is [EST]: read off the structure-from-motion points
+  // against the 72.55 m length and about 20.22 m height printed in Lehner's 1991 dissertation, good to about 5%.
+  {
+    ...walkSite("Q12508", "Giza pyramids", 160, { position: [35.15, 3.86, 10.32], rotation: [-0.173, 0.249, -0.049], scale: 19.5 }, "giza-pyramids"),
+    splatUrl: "/splats/giza-sphinx.splat",
+    creditsUrl: "/splats/giza-sphinx.credits.json",
+    globeCardIds: ["Q12508", "Q37200"],
+  },
 ];
 
 export function findWalkSite(id: string | undefined): WalkSite | null {

@@ -4,10 +4,37 @@ import { BUILDING_SCALE } from "@/lib/walk/walkScale";
 const fromCompass = (east: number, up: number, south: number) => new Vector3(east, up, south).normalize();
 
 /** A low evening sun in the south-west, behind the walker's left shoulder at the start. */
-const SUN_DIRECTION = fromCompass(-0.72, 0.42, 0.55);
+export const SUN_DIRECTION = fromCompass(-0.72, 0.42, 0.55);
+
+type DirectedLight = { direction: Vector3; colour: string; intensity: number };
+
+/** The lights and the haze a walk model stands in. */
+export type WalkLight = {
+  sun: DirectedLight;
+  skyFill: { skyColour: string; groundColour: string; intensity: number };
+  sunGlow: DirectedLight;
+  farSky: DirectedLight;
+  /** For a site of buildings: a larger site's backdrop factor sets both distances further off. */
+  haze: { colour: string; nearM: number; farM: number };
+};
+
+/** The sky dome's colours, as the display shows them. */
+export type WalkSky = {
+  zenith: string;
+  horizonAway: string;
+  horizonSunward: string;
+  glow: string;
+  sunDisc: string;
+  sunDiscRad: { full: number; gone: number };
+  /** The sine of the height below which the sky is all horizon colour, so that far hazed ground meets it without a line. */
+  horizonBand: number;
+};
+
+/** One sky with the light that goes with it. */
+export type WalkLook = { light: WalkLight; sky: WalkSky };
 
 /**
- * The one light setup both walk models stand in: a warm low sun as the key, and three shadowless fills that stand in
+ * The one light setup both pillar models stand in: a warm low sun as the key, and three shadowless fills that stand in
  * for the sky, so that limestone in shade stays pale and a little warm, and still shows which way each face looks.
  * Change the mood here, not in the materials.
  */
@@ -25,7 +52,7 @@ export const EVENING_LIGHT = {
   hillColour: "#3b393d",
   /** How far a hill pales into the haze at its foot, and how much of the sunset its crest and its foot take on the side of the sun. */
   hillHaze: { atFoot: 0.3, sunsetOnCrest: 0.04, sunsetAtFoot: 0.18 },
-} as const;
+} as const satisfies WalkLight & Record<string, unknown>;
 
 /** The sky dome, as display colours: deep blue overhead, dusk along the horizon, gold toward the sun. */
 export const EVENING_SKY = {
@@ -37,7 +64,10 @@ export const EVENING_SKY = {
   sunDisc: "#fff0cf",
   /** The disc is drawn larger than the real sun and fades out between these angles from its centre, in radians. */
   sunDiscRad: { full: 0.016, gone: 0.034 },
-} as const;
+  horizonBand: 0,
+} as const satisfies WalkSky;
+
+export const EVENING_LOOK: WalkLook = { light: EVENING_LIGHT, sky: EVENING_SKY };
 
 /**
  * The sun's one shadow map, seen from `distanceM` up the sun's ray. It covers the ground out to `reachM` from the

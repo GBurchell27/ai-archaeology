@@ -15,6 +15,8 @@ export type MoveLimits = {
   speedFactor: number;
   /** The height of the ground under a point, where a site's floors are not all at y = 0. */
   groundHeightM: GroundHeight;
+  /** The ground a flyer is kept above, where it is lower than the ground a walker stands on. */
+  flyGroundHeightM?: GroundHeight;
   /** Where a walker who meant to go from one floor point to another ends up. A flyer passes through everything. */
   walkerStep: WalkerStep;
 };
@@ -201,6 +203,6 @@ export function moveStep(
     const y = easeToward(fromY, groundM + limits.eyeHeightM, seconds, EYE_SETTLE_S);
     return { position: [x, y, z], velocity: [velocityX, 0, velocityZ] };
   }
-  const y = Math.min(limits.flyCeilingM, Math.max(groundM + limits.flyFloorM, fromY + flyVelocityY * seconds + climbM * limits.speedFactor));
+  const y = Math.min(limits.flyCeilingM, Math.max((limits.flyGroundHeightM ? limits.flyGroundHeightM(x, z) : groundM) + limits.flyFloorM, fromY + flyVelocityY * seconds + climbM * limits.speedFactor));
   return { position: [x, y, z], velocity: [velocityX, flyVelocityY, velocityZ] };
 }

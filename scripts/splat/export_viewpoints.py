@@ -9,7 +9,9 @@ walker's start in the walk's own frame, not geographic coordinates.
     python scripts/splat/export_viewpoints.py --self-check
 
 Cameras closer than 1.5 m that look within 30 degrees of each other collapse to one viewpoint. The list is ordered
-as a walk from the start, each viewpoint the nearest one not yet visited.
+as a walk from the start, each viewpoint the nearest one not yet visited. A fourth argument replaces the 1.5 m, for a
+large subject photographed by hundreds of visitors (the Sphinx: 8). A fifth leaves out cameras further than that many
+metres from the walker's start, which the walk's far plane would not draw the subject from (the Sphinx: 300).
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ LOADER_FLIP = np.diag([1.0, -1.0, -1.0])
 SAME_PLACE_M = 1.5
 SAME_HEADING_COS = np.cos(np.radians(30))
 LOOK_AHEAD_M = 10.0
+START_EYE_M = np.array([0.0, 1.65, 0.0])
 NUMBERS = r"\[([^\]]+)\]"
 
 
@@ -64,11 +67,11 @@ def read_alignment(site_id: str, walk_sites_source: str) -> tuple[np.ndarray, np
     return position, about_x @ about_y @ about_z, float(found.group(3))
 
 
-def thinned(poses: list[tuple[np.ndarray, np.ndarray]]) -> list[tuple[np.ndarray, np.ndarray]]:
+def thinned(poses: list[tuple[np.ndarray, np.ndarray]], same_place_m: float = SAME_PLACE_M) -> list[tuple[np.ndarray, np.ndarray]]:
     """Drops a camera that stands beside one already kept and looks nearly the same way."""
     kept: list[tuple[np.ndarray, np.ndarray]] = []
     for centre, forward in poses:
-        if not any(np.linalg.norm(centre - other) < SAME_PLACE_M and forward @ ahead > SAME_HEADING_COS for other, ahead in kept):
+        if not any(np.linalg.norm(centre - other) < same_place_m and forward @ ahead > SAME_HEADING_COS for other, ahead in kept):
             kept.append((centre, forward))
     return kept
 
@@ -83,11 +86,14 @@ def as_a_walk(poses: list[tuple[np.ndarray, np.ndarray]]) -> list[tuple[np.ndarr
     return walk
 
 
-def walk_viewpoints(poses, position: np.ndarray, rotation: np.ndarray, scale: float):
+def walk_viewpoints(poses, position: np.ndarray, rotation: np.ndarray, scale: float, same_place_m: float = SAME_PLACE_M, within_m: float = np.inf):
     """Camera poses of the COLMAP model as (centre, forward) in walk metres, thinned and ordered."""
     to_walk = rotation @ LOADER_FLIP
     in_walk = [(position + scale * to_walk @ centre, to_walk @ forward) for centre, forward in poses]
-    return as_a_walk(thinned(sorted(in_walk, key=lambda pose: tuple(pose[0]))))
+    in_order = sorted((pose for pose in in_walk if np.linalg.norm(pose[0] - START_EYE_M) <= within_m), key=lambda pose: tuple(pose[0]))
+    # The camera nearest the walker's start goes first, so thinning keeps it and the walk begins at a sharp viewpoint.
+    at_start = min(range(len(in_order)), key=lambda index: np.linalg.norm(in_order[index][0] - START_EYE_M))
+    return as_a_walk(thinned([in_order.pop(at_start), *in_order], same_place_m))
 
 
 def typescript(site_id: str, viewpoints, camera_count: int) -> str:
@@ -127,6 +133,8 @@ def self_check() -> None:
     viewpoints = walk_viewpoints(poses, position, rotation, scale)
     # Two of the three share a place and a heading; a COLMAP camera looks along +z, which the loader turns to -z.
     assert len(viewpoints) == 2 and np.allclose(viewpoints[0][0], [1, 2, 3]) and np.allclose(viewpoints[1][0], [9, 2, 3])
+    assert len(walk_viewpoints(poses, position, rotation, scale, same_place_m=9)) == 1
+    assert len(walk_viewpoints(poses, position, rotation, scale, within_m=5)) == 1
     assert np.allclose(viewpoints[0][1], [0, 0, -1])
     assert "positionM: [9.00, 2.00, 3.00], lookAtM: [9.00, 2.00, -7.00]" in typescript("x", viewpoints, 3)
     print("ok")
@@ -135,11 +143,12 @@ def self_check() -> None:
 def main(arguments: list[str]) -> None:
     if arguments == ["--self-check"]:
         return self_check()
-    if len(arguments) != 3:
+    if len(arguments) not in (3, 4, 5):
         sys.exit(__doc__)
-    site_id, images_bin, output = arguments
+    site_id, images_bin, output = arguments[:3]
+    same_place_m, within_m = [float(value) for value in arguments[3:]] + [SAME_PLACE_M, np.inf][len(arguments) - 3:]
     poses = read_camera_poses(Path(images_bin))
-    viewpoints = walk_viewpoints(poses, *read_alignment(site_id, WALK_SITES.read_text(encoding="utf-8")))
+    viewpoints = walk_viewpoints(poses, *read_alignment(site_id, WALK_SITES.read_text(encoding="utf-8")), same_place_m, within_m)
     Path(output).write_text(typescript(site_id, viewpoints, len(poses)), encoding="utf-8", newline="\n")
     print(f"{len(poses)} cameras, {len(viewpoints)} viewpoints -> {output}")
 

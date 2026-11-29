@@ -6,12 +6,22 @@ Raw tiles stay in memory. Nothing here fetches photographs or trains a splat.
 Run from the repository root:
 
     .venv/bin/python Anatolia/atlas/scripts/build_giza_terrain.py
+    .venv/bin/python Anatolia/atlas/scripts/build_giza_terrain.py --drape-only
+    .venv/bin/python Anatolia/atlas/scripts/build_giza_terrain.py --out data/walk/giza_trial
+
+The third form is the full build written to another folder, to compare before
+anything committed is replaced. The second form uses no network. It makes the picture again from the bands the
+last full build kept under data/ (ignored by git), or, if there are none, from
+the committed JPEG, which cannot be stretched again.
 
 GEM-15 and Sentinel-2 L2A are cloud-optimised GeoTIFFs. Rasterio reads the
 window with HTTP range requests, not the whole tile. The surface model includes
 the pyramids, so their footprints are flattened to the ground beside them
 before anything is written. The walk then stands the procedural pyramids on
-that ground.
+that ground. The satellite picture shows the pyramids too, so their faces and
+shadows are painted out of it with the ground around them (giza_drape.py),
+and so are the three small pyramids south of the third, which the walk also
+draws as solids (lib/walk/gizaSouthernQueens.ts holds their sizes and places).
 
 Outputs, all small enough to commit:
 
@@ -22,6 +32,7 @@ Outputs, all small enough to commit:
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
@@ -58,7 +69,17 @@ import gem15_tiles  # noqa: E402
 import glo30_tiles  # noqa: E402
 import relief_fill  # noqa: E402
 from ai_archaeology.dem_window import clean_elevation_window  # noqa: E402
-from terrain_credits import GIZA_RELIEF_CREDIT as RELIEF_CREDIT  # noqa: E402
+from terrain_credits import GIZA_GROUND_NOTE, GIZA_RELIEF_CREDIT as RELIEF_CREDIT  # noqa: E402
+from giza_drape import (  # noqa: E402
+    SCENE_OF_KNOWN_SUN,
+    SUN_OF_KNOWN_SCENE,
+    CastPyramid,
+    SceneSun,
+    fill_from_surroundings,
+    paint_out_pyramids,
+    pyramid_mask,
+    stretch_bands,
+)
 from giza_terrain_mask import (  # noqa: E402
     PlacedFootprint,
     PyramidPlan,
@@ -75,12 +96,24 @@ DRAPE_M = 10.0
 ASSET_BUDGET_BYTES = int(1.5 * 1024 * 1024)
 STAC_URL = "https://earth-search.aws.element84.com/v1/search"
 OUT_DIR = ATLAS / "public" / "walk" / "giza"
+# The scene's three bands as fetched, kept so the picture can be made again without the network.
+KEPT_BANDS = REPO / "data" / "walk" / "giza_scene" / "bands.npz"
+# Painted out this far past each base and shadow: two pixels, for the blur of a 10 m pixel and of the JPEG.
+PAINT_MARGIN_M = 20.0
 USER_AGENT = "ai-archaeology-atlas/0.1"
 # Sum of the three peak-to-centre misses after one shared translation.
 WORST_RESIDUAL_M = 45.0
 
 
 def main() -> None:
+    options = _options()
+    if options.drape_only:
+        rebuild_drape_offline(options.out)
+    else:
+        build_from_sources(options.out or OUT_DIR)
+
+
+def build_from_sources(out_dir: Path) -> None:
     pyramids = model_pyramids()
     longitude, latitude = published_anchor()
     crs = local_crs(longitude, latitude)
@@ -93,13 +126,24 @@ def main() -> None:
     _refuse_flat_mounds(window.values, peaks, footprints)
     cleared = flatten_footprints(window.values, footprints, CELL_M)
     scene = cloud_free_scene(geographic_bounds(window.transform, window.values.shape, crs))
-    drape = read_drape(scene, window)
-    written = write_assets(cleared, footprints, origin, drape, scene)
-    print(f"wrote {written} bytes under {OUT_DIR.relative_to(REPO)}", flush=True)
+    bands, sun = read_drape_bands(scene, window), _scene_sun(scene)
+    _keep_bands(bands, sun, scene)
+    drape = painted_drape(stretch_bands(bands), pyramids, origin, sun)
+    written = write_assets(out_dir, cleared, footprints, origin, drape, scene)
+    print(f"wrote {written} bytes under {out_dir}", flush=True)
 
 
 def model_pyramids() -> list[PyramidPlan]:
-    """Centres and bases from the walk model, so the ground uses the same frame."""
+    """Centres and bases of the three main pyramids from the walk model, so the ground uses the same frame."""
+    return _model_plans("main")
+
+
+def small_pyramids() -> list[PyramidPlan]:
+    """The three small pyramids south of the third, as the walk draws them. Painted out of the picture; the ground is not changed for them."""
+    return _model_plans("small")
+
+
+def _model_plans(group: str) -> list[PyramidPlan]:
     completed = subprocess.run(
         ["node", "--experimental-strip-types", "--input-type=module", "-e", _PYRAMID_PROGRAM],
         cwd=ATLAS,
@@ -107,13 +151,52 @@ def model_pyramids() -> list[PyramidPlan]:
         capture_output=True,
         text=True,
     )
-    rows = json.loads(completed.stdout)
-    return [PyramidPlan(row["id"], float(row["east"]), float(row["south"]), float(row["base"])) for row in rows]
+    rows = json.loads(completed.stdout)[group]
+    return [PyramidPlan(row["id"], float(row["east"]), float(row["south"]), float(row["base"]), float(row["height"])) for row in rows]
+
+
+def rebuild_drape_offline(out_path: Path | None) -> None:
+    """The picture again with no network. With `out_path` nothing committed is touched."""
+    record_path = OUT_DIR / "terrain.json"
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    picture, sun = _kept_picture(record["sceneId"])
+    drape = painted_drape(picture, model_pyramids(), (record["westM"], record["northM"]), sun)
+    _write_jpeg(out_path or OUT_DIR / "drape.jpg", drape)
+    if out_path is None:
+        record["note"] = GIZA_GROUND_NOTE
+        record_path.write_text(json.dumps(record, indent=2) + "\n")
+
+
+def cast_pyramids(pyramids: list[PyramidPlan], origin: tuple[float, float]) -> list[CastPyramid]:
+    """Each pyramid in pixels of the drape, whose north-west corner is `origin` in walk metres."""
+    west_m, north_m = origin
+    return [
+        CastPyramid(
+            (pyramid.east_m - west_m) / DRAPE_M,
+            (pyramid.south_m - north_m) / DRAPE_M,
+            pyramid.base_m / 2.0 / DRAPE_M,
+            pyramid.height_m / DRAPE_M,
+        )
+        for pyramid in pyramids
+    ]
+
+
+def painted_drape(picture: np.ndarray, pyramids: list[PyramidPlan], origin: tuple[float, float], sun: SceneSun) -> np.ndarray:
+    margin_px = int(round(PAINT_MARGIN_M / DRAPE_M))
+    painted = paint_out_pyramids(picture, cast_pyramids(pyramids, origin), sun, margin_px)
+    # The small ones stand closer together than their masks are wide, so the three are filled as one region:
+    # one at a time, each would be filled from its dark neighbour.
+    return fill_from_surroundings(painted, small_pyramids_mask(picture.shape[:2], origin, sun, margin_px))
+
+
+def small_pyramids_mask(shape: tuple[int, int], origin: tuple[float, float], sun: SceneSun, margin_px: int) -> np.ndarray:
+    """True where the three small pyramids south of the third and their shadows lie in the picture."""
+    return pyramid_mask(shape, cast_pyramids(small_pyramids(), origin), sun, margin_px)
 
 
 def published_anchor() -> tuple[float, float]:
     """The published catalogue point the window is fetched around. Not written out."""
-    featured = json.loads((ATLAS / "public" / "world" / "featured.json").read_text())
+    featured = json.loads((ATLAS / "public" / "world" / "featured.json").read_text(encoding="utf-8"))
     site = next(item for item in featured if item["id"] == "Q12508")
     return float(site["lon"]), float(site["lat"])
 
@@ -194,24 +277,23 @@ def cloud_free_scene(bounds: tuple[float, float, float, float]) -> dict:
     raise RuntimeError("no cloud-free Sentinel-2 scene covers the window")
 
 
-def read_drape(scene: dict, window) -> np.ndarray:
+def read_drape_bands(scene: dict, window) -> list[np.ndarray]:
     shape = _drape_shape(window)
     grid_transform = from_bounds(*array_bounds(window.values.shape[0], window.values.shape[1], window.transform), shape[1], shape[0])
     crs = local_crs(*published_anchor())
-    bands = [_read_band(_asset(scene, name)["href"], shape, grid_transform, crs) for name in ("red", "green", "blue")]
-    return np.dstack([_stretch(band) for band in bands])
+    return [_read_band(_asset(scene, name)["href"], shape, grid_transform, crs) for name in ("red", "green", "blue")]
 
 
-def write_assets(cleared: np.ndarray, footprints: list[PlacedFootprint], origin: tuple[float, float], drape: np.ndarray, scene: dict) -> int:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+def write_assets(out_dir: Path, cleared: np.ndarray, footprints: list[PlacedFootprint], origin: tuple[float, float], drape: np.ndarray, scene: dict) -> int:
+    out_dir.mkdir(parents=True, exist_ok=True)
     record = _record(cleared, footprints, origin, scene)
-    height_path = OUT_DIR / "height.u16"
-    drape_path = OUT_DIR / "drape.jpg"
+    height_path = out_dir / "height.u16"
+    drape_path = out_dir / "drape.jpg"
     _write_height(height_path, cleared, record["minM"], record["maxM"])
     record["heightSha256"] = hashlib.sha256(height_path.read_bytes()).hexdigest()
-    (OUT_DIR / "terrain.json").write_text(json.dumps(record, indent=2) + "\n")
+    (out_dir / "terrain.json").write_text(json.dumps(record, indent=2) + "\n")
     _write_jpeg(drape_path, drape)
-    total = sum(path.stat().st_size for path in OUT_DIR.iterdir() if path.is_file())
+    total = sum(path.stat().st_size for path in out_dir.iterdir() if path.is_file())
     if total > ASSET_BUDGET_BYTES:
         raise RuntimeError(f"Giza terrain assets are {total} bytes, over the 1.5 MB budget")
     return total
@@ -336,14 +418,37 @@ def _asset(feature: dict, name: str) -> dict | None:
     return assets.get(name) or assets.get(name.upper())
 
 
-def _stretch(band: np.ndarray) -> np.ndarray:
-    finite = band[np.isfinite(band)]
-    if finite.size == 0:
-        raise RuntimeError("Sentinel-2 band is empty")
-    low, high = np.percentile(finite, [2, 98])
-    span = max(float(high - low), 1.0)
-    scaled = np.clip((np.nan_to_num(band, nan=low) - low) / span, 0.0, 1.0)
-    return (scaled * 255.0).astype(np.uint8)
+def _options() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--drape-only", action="store_true", help="make the picture again without the network")
+    parser.add_argument("--out", type=Path, help="leave the committed files alone: with --drape-only the picture is written to this file, otherwise the whole build to this folder")
+    return parser.parse_args()
+
+
+def _scene_sun(scene: dict) -> SceneSun:
+    properties = scene["properties"]
+    if "view:sun_azimuth" in properties and "view:sun_elevation" in properties:
+        return SceneSun(float(properties["view:sun_azimuth"]), float(properties["view:sun_elevation"]))
+    if str(scene["id"]) == SCENE_OF_KNOWN_SUN:
+        return SUN_OF_KNOWN_SCENE
+    raise RuntimeError("the scene does not say where the sun stood, so its shadows cannot be painted out")
+
+
+def _keep_bands(bands: list[np.ndarray], sun: SceneSun, scene: dict) -> None:
+    KEPT_BANDS.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(KEPT_BANDS, bands=np.stack(bands), sun=[sun.azimuth_deg, sun.elevation_deg], scene=str(scene["id"]))
+
+
+def _kept_picture(scene_id: str) -> tuple[np.ndarray, SceneSun]:
+    """The record's scene as a picture, and its sun."""
+    if KEPT_BANDS.exists():
+        kept = np.load(KEPT_BANDS)
+        if str(kept["scene"]) == scene_id:
+            return stretch_bands(list(kept["bands"])), SceneSun(float(kept["sun"][0]), float(kept["sun"][1]))
+    if scene_id != SCENE_OF_KNOWN_SUN:
+        raise RuntimeError("no kept bands for this scene: run the full build")
+    # shortcut: an 8-bit JPEG cannot be stretched again, so this only paints the pyramids out; run the full build to change the stretch.
+    return np.asarray(Image.open(OUT_DIR / "drape.jpg").convert("RGB")), SUN_OF_KNOWN_SCENE
 
 
 def _record(cleared: np.ndarray, footprints: list[PlacedFootprint], origin: tuple[float, float], scene: dict) -> dict:
@@ -366,11 +471,7 @@ def _record(cleared: np.ndarray, footprints: list[PlacedFootprint], origin: tupl
         "imageryCredit": f"Contains modified Copernicus Sentinel data {day[:4]}",
         "imageryDay": day,
         "sceneId": str(scene["id"]),
-        "note": (
-            "Pyramid footprints in the surface model are flattened to the ground beside them, "
-            "so the drawn pyramids are not a second copy of the mounds. "
-            "The peaks of those mounds sit 31 to 36 m from Petrie's centres."
-        ),
+        "note": GIZA_GROUND_NOTE,
     }
 
 
@@ -398,13 +499,13 @@ register(`data:text/javascript,${encodeURIComponent(`
   }
 `)}`);
 const { gizaPyramids } = await import("./lib/walk/gizaModel.ts");
-const rows = gizaPyramids().map((pyramid) => ({
-  id: pyramid.id,
-  east: pyramid.centre[0],
-  south: pyramid.centre[1],
-  base: pyramid.casingBaseM,
+const { gizaSurroundings } = await import("./lib/walk/gizaSurroundings.ts");
+const row = (id, centre, base, height) => ({ id, east: centre[0], south: centre[1], base, height });
+const main = gizaPyramids();
+console.log(JSON.stringify({
+  main: main.map((pyramid) => row(pyramid.id, pyramid.centre, pyramid.casingBaseM, pyramid.presentHeightM)),
+  small: gizaSurroundings(main).southernQueens.map((queen) => row(queen.id, queen.centre, queen.baseM, queen.heightM)),
 }));
-console.log(JSON.stringify(rows));
 """
 
 

@@ -1,5 +1,6 @@
 /** The training camera positions of each walk site's splat. Export a table and add a row here for another site. */
 
+import { Q12508_VIEWPOINTS } from "./gizaSphinxViewpoints";
 import { GOBEKLI_TEPE_VIEWPOINTS } from "./gobekliTepeViewpoints";
 import { KARAHAN_TEPE_VIEWPOINTS } from "./karahanTepeViewpoints";
 import type { PhotoViewpoint } from "./photoViewpoints";
@@ -7,6 +8,8 @@ import type { PhotoViewpoint } from "./photoViewpoints";
 const SITE_VIEWPOINTS: Readonly<Record<string, readonly PhotoViewpoint[]>> = {
   "gobekli-tepe": GOBEKLI_TEPE_VIEWPOINTS,
   "karahan-tepe": KARAHAN_TEPE_VIEWPOINTS,
+  // Giza's photographs are of the Great Sphinx alone.
+  Q12508: Q12508_VIEWPOINTS,
 };
 
 const NO_VIEWPOINTS: readonly PhotoViewpoint[] = [];

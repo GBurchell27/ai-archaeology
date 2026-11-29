@@ -34,3 +34,13 @@ GIZA_RELIEF_CREDIT = (
     "Contains modified Copernicus DEM data © DLR e.V. 2010-2014 and "
     "© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA."
 )
+
+# What the Giza build changed in its two sources. Written into the terrain record as its note.
+GIZA_GROUND_NOTE = (
+    "Pyramid footprints in the surface model are flattened to the ground beside them, "
+    "so the drawn pyramids are not a second copy of the mounds. "
+    "The peaks of those mounds sit 31 to 36 m from Petrie's centres. "
+    "In the satellite picture the faces and shadows of the three main pyramids and of the three small ones "
+    "south of the third are painted out with a blend of the ground around them, "
+    "so the picture there is not a record of the ground."
+)

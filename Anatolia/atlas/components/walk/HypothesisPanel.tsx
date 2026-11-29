@@ -1,6 +1,6 @@
 "use client";
 
-import { HYPOTHESIS_STANDING_NOTE, type HypothesisLayer, type HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
+import { HYPOTHESIS_STANDING_NOTE, MEASURED_STANDING_NOTE, conjecturalLayers, measuredLayers, type HypothesisLayer, type HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
 import { WALK_PANEL_GROUP } from "./WalkKeyLegend";
 import styles from "./WalkView.module.css";
 
@@ -47,15 +47,31 @@ function LayerToggle({ layer, checked, onToggle, onShow }: { layer: HypothesisLa
   );
 }
 
-/** A collapsible panel of conjectural layers for the model. Everything in it is off until the visitor asks. */
-export function HypothesisPanel({ layers, active, locked, onToggle, onShow }: HypothesisPanelProps) {
+type LayerGroupProps = Omit<HypothesisPanelProps, "layers"> & { layers: readonly HypothesisLayer[]; title: string; note: string; role: string };
+
+/** One collapsible group of layers under its own heading and standing note. */
+function LayerGroup({ layers, title, note, role, active, locked, onToggle, onShow }: LayerGroupProps) {
+  if (layers.length === 0) return null;
   return (
-    <details className={`${styles.disclosure} ${styles.hypotheses}`} name={WALK_PANEL_GROUP} data-locked={locked} data-role="walk-hypotheses">
-      <summary>What it might have looked like</summary>
-      <p className={styles.hypothesesNote}>{HYPOTHESIS_STANDING_NOTE}</p>
+    <details className={`${styles.disclosure} ${styles.hypotheses}`} name={WALK_PANEL_GROUP} data-locked={locked} data-role={role}>
+      <summary>{title}</summary>
+      <p className={styles.hypothesesNote}>{note}</p>
       {layers.map((layer) => (
         <LayerToggle key={layer.id} layer={layer} checked={active.includes(layer.id)} onToggle={() => onToggle(layer.id)} onShow={() => onShow(layer)} />
       ))}
     </details>
+  );
+}
+
+/**
+ * The layers a model offers, each group a collapsible panel: the conjectural ones, and apart from them any measured
+ * drawing such as a building cut open, which is not a hypothesis. Everything is off until the visitor asks.
+ */
+export function HypothesisPanel({ layers, ...panel }: HypothesisPanelProps) {
+  return (
+    <>
+      <LayerGroup layers={conjecturalLayers(layers)} title="What it might have looked like" note={HYPOTHESIS_STANDING_NOTE} role="walk-hypotheses" {...panel} />
+      <LayerGroup layers={measuredLayers(layers)} title="Cut open: what is inside" note={MEASURED_STANDING_NOTE} role="walk-measured" {...panel} />
+    </>
   );
 }

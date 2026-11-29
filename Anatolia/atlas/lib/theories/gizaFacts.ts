@@ -10,22 +10,23 @@ import type { Fact, TheorySource } from "./theoryTypes";
 export const GIZA_SITE_IDS: readonly string[] = ["Q12508", "Q37200"];
 
 const PETRIE_1883 = "Petrie, W. M. F. 1883. The Pyramids and Temples of Gizeh";
-const PETRIE_ONLINE = "https://www.ronaldbirdsall.com/gizeh/petrie";
+/** The first edition in the Internet Archive's scan of Cornell University Library's copy, by leaf: a page of the book is leaf `n` + 38. */
+const PETRIE_ONLINE = "https://archive.org/details/cu31924012038927/page";
 
 export const PETRIE_OUTSIDE: TheorySource = {
   citation: `${PETRIE_1883}, chapter 6, Outside of Great Pyramid, pp. 37–54.`,
   kind: "excavation-report",
-  url: `${PETRIE_ONLINE}/c6.html`,
+  url: `${PETRIE_ONLINE}/n75`,
 };
 export const PETRIE_INSIDE: TheorySource = {
   citation: `${PETRIE_1883}, chapter 7, Inside of Great Pyramid, pp. 55–95.`,
   kind: "excavation-report",
-  url: `${PETRIE_ONLINE}/c7.html`,
+  url: `${PETRIE_ONLINE}/n93`,
 };
 export const PETRIE_METHODS: TheorySource = {
   citation: `${PETRIE_1883}, chapter 19, Mechanical Methods of the Pyramid Builders, pp. 173–177.`,
   kind: "excavation-report",
-  url: `${PETRIE_ONLINE}/c19.html`,
+  url: `${PETRIE_ONLINE}/n211`,
 };
 export const NELL_RUGGLES: TheorySource = {
   citation:
