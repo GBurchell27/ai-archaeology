@@ -23,6 +23,24 @@ M3 waits until M1's success criteria are met. M2's records for sites other than 
 - [ ] **M1. Muon voids, off by default.** The passages and chambers of all three pyramids are drawn from Petrie 1883 and Perring (Vyse 1840) and can be cut open (29 Nov 2026). Still to do: the ScanPyramids Big Void (Morishima and others 2017) and the north-face corridor (Procureur and others 2023) as a hypothesis layer, purpose unstated. Open both papers first, copy no figure, and add their rows to `data-sources.md`.
 - [ ] **M1. Giza on a real GPU.** Frame rate, the 900 m shadow map, depth precision, walking speed (five times the other sites), and the new masonry, casing and ground shaders (about 12 noise lookups on a pyramid pixel, six on the ground), and whether the lines once seen on Khufu's far face are gone (they were course treads finer than a pixel, and the first-built casing fighting the core for depth; both were changed on 28 Nov 2026 and seen only in a software renderer), the boat-pit shapes against the ground (they lie 0.1 m above it), whether drawing the courses top-first cuts the cost from the air, and the ground inside a drawn pyramid's shadow, which looked like asphalt north-east of Khafre. The other Giza lines are under "Check on the real GPU".
 
+### Giza: review by hand
+
+A smoke test for a person on the real GPU, in order. Open `/?view=walk&site=Q12508` on the dev server. Everything here was seen only in a software-rendered browser, without the mouse. Note the result beside each line; the finer points are under "Check on the real GPU".
+
+- [ ] **M1. It opens.** The three pyramids, the ground picture and the labels appear, with no error in the browser console. Note the frame rate standing still and while turning.
+- [ ] **M1. Walk.** Click to look around, walk with W A S D. The mouse turns the view. Walk into the Great Pyramid, the Sphinx and a small pyramid south of Menkaure's: each stops you.
+- [ ] **M1. Fly.** Press F and rise. All three pyramids, the small pyramids, the boat pits, the causeway, the two temples and the Sphinx are in sight, each with a name. Look straight down from the ceiling: the ground picture is not washed out, and the painted-out pyramids leave no obvious patch.
+- [ ] **M1. Cards.** Go near a pyramid, a boat pit and the Sphinx. A card opens for each, with a source link that works.
+- [ ] **M1. Cut open.** Turn on "Cut open: what is inside". The east half of each pyramid goes and the passages and rooms show on the cut face, with their names. The footer says the view is cut open.
+- [ ] **M1. Into the rooms.** Flying, with the cut on: enter the King's Chamber, the Queen's Chamber and the Subterranean Chamber of the Great Pyramid, then go below the ground into the Second Pyramid's great and lower chambers and the Third Pyramid's large apartment and granite chamber. A card opens in each. Under the ground no sky shows west of a cut and far names are hidden.
+- [ ] **M1. Limits hold.** Outside a pyramid's square, and anywhere with the cut off, a flyer cannot go below the ground. A walker crosses the pit as if it were ground (accepted).
+- [ ] **M1. What it might have looked like.** Turn each layer on and off, with the cut on and off. The casing appears and the footer flags it as a hypothesis.
+- [ ] **M1. Photographs.** Switch to Photographs. The Sphinx splat loads and is sharp from the start; step through "Sharp viewpoints"; walk until the 160 m limit stops you; switch back to Model and again to Photographs. Decide whether the splat is good enough to stay published (see "Decisions waiting").
+- [ ] **M1. Limits and sources.** Open "Limits and sources" in both modes: the text is readable, names Petrie, Vyse, Lehner and the photograph credits, and says what is reckoned or estimated.
+- [ ] **M1. Share and return.** The Share link opens the same site and source in a new tab. "Globe" goes back, and Giza opens again from the globe.
+- [ ] **M1. A narrow window or a phone.** The buttons and cards do not cover one another. There is no touch control for walking: note what a phone visitor can do.
+- [ ] **M1. The other sites still work.** Open `/?view=walk&site=gobekli-tepe` and `/?view=walk&site=karahan-tepe`, in Model and Photographs.
+
 ## M2. Hancock's claim and the published evidence
 
 [Milestone M2](roadmap.md#m2-hancocks-claim-and-the-published-evidence). The owner's heading for this work is "Hancock's claim vs mainstream evidence". One record per site, or a written skip. Open the chapter. Lost-civilisation claims stay theories. In `lib/theories/` the word "mainstream" is not used: the check rejects it. The record names who says what and uses the status ladder.
@@ -262,7 +280,7 @@ Everything overnight was judged in a software-rendered test browser. The Giza li
 - [ ] **Ongoing.** Play history on the globe timeline and the Anatolia year bar was looked at in a software-rendered browser only.
 - [ ] **Ongoing.** News rings on the globe. Seen in a software-rendered browser only. The pulse is CSS; under reduced motion the ring stays still.
 - [ ] **M1.** Giza cut-open view: only seen in headless software WebGL. Check frame rate with the masonry hollowing, the 1-pixel dashes left on the cut face, the cut with the casing layer on, and flying into the rooms with the mouse.
-- [ ] **M1.** Giza: fly below the ground inside each cut pyramid and into the rooms under the base. Flown once in a software-rendered browser on 29 Nov 2026: a flyer reached the rooms under the Second and Third pyramids, and was held above the ground outside a pyramid's square and with the cut off. Not flown with the mouse.
+- [ ] **M1.** Giza: fly below the ground inside each cut pyramid and into the rooms under the base. Flown once in a software-rendered browser on 29 Nov 2026: a flyer reached the rooms under the Second and Third pyramids, and was held above the ground outside a pyramid's square and with the cut off. Not flown with the mouse. From under the ground the rings of cards in the open air still show through it; their names do not.
 - [ ] **M1.** Giza surroundings: seen once in software WebGL from the air. Check the Sphinx from the ground, and the temple outlines, whose edges break up where sloping ground rises through them.
 - [ ] **M1.** Sphinx splat: frame rate, the look from each side, walking between viewpoints, and the Model and Photographs toggle there and back.
 - [ ] **M1.** Giza: the new ground picture without the sand tint, from the ground and from the fly ceiling straight down.
@@ -274,9 +292,7 @@ Everything overnight was judged in a software-rendered test browser. The Giza li
 - [ ] **Ongoing.** `PlaceTerrainError` (`lib/place/placeTerrain.ts`) and `ReliefFetchError` (`lib/placeTerrainLoad.ts`) still use TypeScript parameter properties. No `scripts/check_*.mts` loads those files, so Node's type stripping does not see them. Give them ordinary fields if a check starts importing them.
 - [ ] **Ongoing.** Collision is for a walker in the models only. Göbekli Tepe's benches and pedestals are walked through. Touch input is M4.
 - [ ] **Ongoing.** The repeat-visit fix for the splat (`components/walk/SiteSplat.tsx`) relies on drei 10.7 internals: recheck on an upgrade.
-- [ ] **M1.** Giza, inside a room or under the ground: the names of every other card show through the rock (the King's Chamber's name is read from inside the Second Pyramid). Hide the names of far cards while the eye is below the ground.
-- [ ] **M1.** Giza, under the ground west of a cut: the ground has no underside, so the sky and the rings of the boat pits show through it. Draw the ground from below, or keep a flyer east of the cut plane.
-- [ ] **M1.** Giza: the Sphinx is a stack of plain blocks with a cube for a head and reads poorly from the ground beside the pyramids' masonry. Lehner's dimensions allow no more than blocks; a better shape would be the model's own and marked `[EST]`.
+- [ ] **M1.** Giza: the Sphinx is a stack of plain blocks with a cube for a head and reads poorly from the ground beside the pyramids' masonry. Lehner's dimensions allow no more than blocks; a better shape would be the model's own and marked `[EST]`. Left as it is on 30 Nov 2026: the photographs show its real shape. Say if a shaped model is wanted all the same.
 - [ ] **M1.** `SplatBackdrop` is 420 m round the origin with a 500 m far plane: a walker over 80 m from the start of a splat sees a hole in it. The Sphinx's uncut splat hides it behind its own sky. Make the backdrop follow the camera.
 - [ ] **M1.** `scripts/splat/fetch_commons_photos.py` writes one file for two titles that differ only in capitals or extension case and keeps both credit rows (53 rows of 660 for the Sphinx, all dropped before training). Give the second a distinct file name.
 

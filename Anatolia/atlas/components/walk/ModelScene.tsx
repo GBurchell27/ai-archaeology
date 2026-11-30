@@ -107,8 +107,8 @@ function ModelCanvas({ model, eyeHeightM, mode, landmarks, hypotheses, onNearest
       {field ? <PyramidSite site={field} hypotheses={hypotheses} /> : null}
       {hypotheses.includes("roofs") ? <HypothesisRoofs enclosures={enclosures} /> : null}
       {surroundingsShown ? <SteppePlants enclosures={enclosures} /> : null}
-      <LandmarkMarkers landmarks={openAir} showNames={mode === "fly"} scale={scale.markerScale} />
-      <LandmarkMarkers landmarks={rooms} showNames={mode === "fly"} scale={ROOM_MARKER_SCALE} />
+      <LandmarkMarkers landmarks={openAir} showNames={mode === "fly"} scale={scale.markerScale} groundAt={ground} />
+      <LandmarkMarkers landmarks={rooms} showNames={mode === "fly"} scale={ROOM_MARKER_SCALE} groundAt={ground} />
       <LandmarkWatcher landmarks={placed} onNearest={onNearestLandmark} />
       <WalkControls mode={mode} limits={limits} onLockChange={onLockChange} onLiftOff={onLiftOff} walker={walker} />
       <ShownSignal onShown={onShown} />

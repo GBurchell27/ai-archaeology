@@ -39,12 +39,17 @@ function FaceMaterial({ colour }: { colour: string }) {
   return <meshBasicMaterial color={colour} polygonOffset polygonOffsetFactor={0} polygonOffsetUnits={-4} />;
 }
 
-/** The pit east of the cut: its floor and three sides, seen from inside. The fourth side is the cut face itself. */
-function Pit({ cutEastM, halfSideM, floorM, mouthM }: { cutEastM: number; halfSideM: number; floorM: number; mouthM: number }) {
-  // A box's faces come in the order east, west, top, bottom, south, north. The west and the top are left open.
-  const faces = [CUT_LOOK.pitWall, null, null, CUT_LOOK.pitFloor, CUT_LOOK.pitWall, CUT_LOOK.pitWall];
+/** A box's faces in the order east, west, top, bottom, south, north: the colour of each, or null for one left open. */
+type BoxFaces = readonly (string | null)[];
+/** The pit east of the cut: its floor and three sides. The west side is the cut face itself, and the top is open. */
+const PIT_FACES: BoxFaces = [CUT_LOOK.pitWall, null, null, CUT_LOOK.pitFloor, CUT_LOOK.pitWall, CUT_LOOK.pitWall];
+/** The rock west of the cut, which a flyer may be inside: closed all round but toward the pit, so no sky shows under the ground. */
+const ROCK_FACES: BoxFaces = [null, CUT_LOOK.pitWall, CUT_LOOK.rock, CUT_LOOK.pitFloor, CUT_LOOK.pitWall, CUT_LOOK.pitWall];
+
+/** A box under a pyramid, as wide from north to south as its core, seen only from inside. */
+function OpenedGround({ eastM, halfSideM, floorM, topM, faces }: { eastM: readonly [number, number]; halfSideM: number; floorM: number; topM: number; faces: BoxFaces }) {
   return (
-    <mesh position={[(cutEastM + halfSideM) / 2, (floorM + mouthM) / 2, 0]} scale={[halfSideM - cutEastM, mouthM - floorM, 2 * halfSideM]} renderOrder={FACE_RENDER_ORDER}>
+    <mesh position={[(eastM[0] + eastM[1]) / 2, (floorM + topM) / 2, 0]} scale={[eastM[1] - eastM[0], topM - floorM, 2 * halfSideM]} renderOrder={FACE_RENDER_ORDER}>
       <boxGeometry />
       {faces.map((colour, face) => (
         <meshBasicMaterial key={face} attach={`material-${face}`} color={colour ?? "#000000"} visible={colour !== null} side={BackSide} />
@@ -79,7 +84,8 @@ export function PyramidCutaway({ pyramid, interior }: { pyramid: Pyramid; interi
       <mesh geometry={rock} renderOrder={FACE_RENDER_ORDER}>
         <FaceMaterial colour={CUT_LOOK.rock} />
       </mesh>
-      <Pit cutEastM={cutEastM} halfSideM={halfSideM} floorM={floorM} mouthM={mouthM} />
+      <OpenedGround eastM={[cutEastM, halfSideM]} halfSideM={halfSideM} floorM={floorM} topM={mouthM} faces={PIT_FACES} />
+      <OpenedGround eastM={[-halfSideM, cutEastM]} halfSideM={halfSideM} floorM={floorM} topM={0} faces={ROCK_FACES} />
       <mesh position={[(cutEastM + halfSideM) / 2, mouthM, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[halfSideM - cutEastM, 2 * halfSideM, 1]} renderOrder={MOUTH_RENDER_ORDER}>
         <planeGeometry />
         <DepthOnly />
