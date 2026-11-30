@@ -11,6 +11,7 @@ register(`data:text/javascript,${encodeURIComponent(`
 `)}`);
 
 const { TAS_TEPELER_TOUR, WONDERS_TOUR, findGuidedTour, tourStopIsShowing } = await import("../lib/world/guidedTours.ts");
+const { GIZA_PYRAMIDS } = await import("../lib/walk/gizaLayout.ts");
 const { parseViewUrl, serialiseViewUrl } = await import("../lib/globe/viewUrl.ts");
 const { siteMatches, withTourUndated } = await import("../lib/world/siteFilter.ts");
 
@@ -36,7 +37,12 @@ function catalogueHolds(id: string): boolean {
 }
 
 check("the wonders route keeps its order", WONDERS_TOUR.stops.map((stop) => stop.siteId).join() === WONDERS_ORDER.join());
-check("a wonders stop has no extra caption", WONDERS_TOUR.stops.every((stop) => stop.caption === "" && stop.source === ""));
+check("a wonders stop has a caption and a source, or neither", WONDERS_TOUR.stops.every((stop) => (stop.caption === "" && stop.source === "") || (stop.caption.length > 40 && stop.source.length > 8)));
+const gizaStop = WONDERS_TOUR.stops.find((stop) => stop.siteId === "Q12508");
+const khufu = GIZA_PYRAMIDS.find((pyramid) => pyramid.id === "khufu");
+check("the Giza stop gives the layout's own figures and names Petrie", gizaStop !== undefined && khufu !== undefined
+  && gizaStop.caption.includes(`about ${Math.round(khufu.casingBaseM)} m a side`) && gizaStop.caption.includes(`about ${Math.round(khufu.originalHeightM)} m`)
+  && gizaStop.source.includes("Petrie 1883"));
 
 const seen = new Set<string>();
 const forbidden = new Set(["Q134611641", "961911"]);

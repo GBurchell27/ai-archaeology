@@ -1,12 +1,14 @@
 /**
- * The layers offered for Giza: one conjecture, the casing as first built, which names whose reconstruction it is and
- * what in it is this model's own; and one measured drawing, the three pyramids cut open, which is not a conjecture.
+ * The layers offered for Giza: the casing as first built, which names whose reconstruction it is and what in it is
+ * this model's own; the two voids reported from muon counts, which nobody has entered; and one measured drawing, the
+ * three pyramids cut open, which is not a conjecture.
  */
 
 import { KHAFRE_INTERIOR_SOURCES } from "./gizaKhafreInterior";
 import { KHUFU_INTERIOR_SOURCES } from "./gizaKhufuInterior";
 import { GIZA_SOURCES } from "./gizaLayout";
 import { MENKAURE_INTERIOR_SOURCES } from "./gizaMenkaureInterior";
+import { GIZA_MUON_SOURCES, GIZA_MUON_VOIDS } from "./gizaMuonVoids";
 import { GIZA_QUEENS_SOURCES } from "./gizaQueensPyramids";
 import type { HypothesisLayer, LayerViewpoint } from "./hypothesisLayers";
 
@@ -38,6 +40,19 @@ export const GIZA_HYPOTHESES: readonly HypothesisLayer[] = [
     where: "Drawn over all three pyramids, and as three small pyramids east of the Great Pyramid, which are behind it from the start.",
     viewpoint: BESIDE_THE_SMALL_PYRAMIDS,
     sources: [GIZA_SOURCES.khufu, GIZA_SOURCES.khafre, GIZA_SOURCES.menkaure, ...Object.values(GIZA_QUEENS_SOURCES)],
+  },
+  {
+    id: "muonVoids",
+    label: "Voids reported from muon counts (ScanPyramids)",
+    note:
+      "The ScanPyramids mission counted cosmic-ray muons passing through the Great Pyramid and reported two places where fewer were stopped than solid masonry would stop. " +
+      "Nobody has entered either, and neither paper says what it was for. They are drawn as blue blocks seen through the stone, not as rooms. " +
+      "The corridor behind the gabled blocks over the entrance (Procureur and others 2023) is about 9 m long and 2 m by 2 m, level, about 20 m above the ground. " +
+      "The Big Void above the Grand Gallery (Morishima and others 2017) is at least 30 m long with a section comparable to the gallery's; the paper leaves open whether it is level or sloping, and one void or several. " +
+      GIZA_MUON_VOIDS.map((detected) => `${detected.name.split(" (")[0]}: ${detected.estimated}`).join(" "),
+    where: "Inside the Great Pyramid, seen through its north and east sides. Cut the pyramids open as well to see the blocks beside the rooms Petrie measured.",
+    viewpoint: EAST_OF_THE_CUT,
+    sources: [GIZA_MUON_SOURCES.corridor, GIZA_MUON_SOURCES.bigVoid],
   },
   {
     id: "section",

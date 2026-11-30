@@ -6,7 +6,7 @@
 import type { PlanPoint, StoneBox } from "./enclosureModel";
 import type { HypothesisLayerId } from "./hypothesisLayers";
 import type { LandmarkPlace } from "./landmarks";
-import type { PyramidInterior } from "./pyramidInterior";
+import type { DetectedVoid, PyramidInterior } from "./pyramidInterior";
 import type { Obstacle } from "./walkObstacles";
 
 const DEGREE = Math.PI / 180;
@@ -77,6 +77,8 @@ export type PyramidField = {
   firstBuiltOnly?: readonly FirstBuiltPyramid[];
   /** The passages and chambers inside a pyramid, where a source gives their sizes and places. A site's model adds them. */
   interiors?: readonly PyramidInterior[];
+  /** Voids reported inside a pyramid and never entered, by the pyramid's id, with the conjectural layer that shows them. */
+  detectedVoids?: Readonly<Record<string, { layer: HypothesisLayerId; voids: readonly DetectedVoid[] }>>;
 };
 
 /** The shadow solid stands this far inside the core's faces, so the lit courses are never in its shadow. */

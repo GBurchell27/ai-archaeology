@@ -38,6 +38,19 @@ export type InteriorVoid = {
   estimated?: string;
 };
 
+/**
+ * A void reported from measurements made outside it, which nobody has entered: a level block, by its middle and its
+ * size from east to west, upward, and from north to south. It is drawn as a block and never as a room.
+ */
+export type DetectedVoid = {
+  id: string;
+  name: string;
+  centre: InteriorPoint;
+  size: readonly [eastWestM: number, upM: number, northSouthM: number];
+  /** What in this block is not a published figure, in words. */
+  estimated: string;
+};
+
 export type PyramidInterior = {
   pyramidId: string;
   voids: readonly InteriorVoid[];

@@ -50,7 +50,7 @@ These are not new milestones.
 - No shaft from the SAR work is drawn.
 - Frame rate, the shadow map and the walk on a phone are noted, or the limit is written in the todo.
 
-**Data and licence.** Petrie is already in [`data-sources.md`](data-sources.md). GEM-15 is CC BY 4.0. Sentinel-2 is Copernicus. The two muon papers are citations; their licences were not confirmed here, so nothing is reproduced from them.
+**Data and licence.** Petrie is already in [`data-sources.md`](data-sources.md). GEM-15 is CC BY 4.0. Sentinel-2 is Copernicus. The two muon papers are citations: the 2023 paper is CC BY 4.0, the 2017 paper was read in its arXiv manuscript, and nothing is reproduced from either.
 
 **Risk.** A muon deficit drawn as a room, or joined to the Khafre-shaft claim in M2.
 

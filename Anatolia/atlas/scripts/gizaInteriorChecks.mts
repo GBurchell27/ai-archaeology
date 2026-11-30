@@ -11,6 +11,7 @@ import { GIZA_INTERIOR_LANDMARKS } from "../lib/walk/gizaInteriorLandmarks.ts";
 import { KHUFU_INTERIOR, KHUFU_INTERIOR_CARDS, KHUFU_INTERIOR_SOURCES, KHUFU_PASSAGE_ANGLES_DEG, KHUFU_PASSAGE_PLANE_EAST_M, KHUFU_PUBLISHED_RUNS_M } from "../lib/walk/gizaKhufuInterior.ts";
 import { GIZA_LANDMARKS } from "../lib/walk/gizaLandmarks.ts";
 import { GIZA_MODEL } from "../lib/walk/gizaModel.ts";
+import { BIG_VOID_PRINTED, GIZA_MUON_VOIDS, NORTH_FACE_CORRIDOR_PRINTED_M } from "../lib/walk/gizaMuonVoids.ts";
 import { hypothesisFootnote, measuredFootnote } from "../lib/walk/hypothesisLayers.ts";
 import { nearestLandmark, placeOnModel } from "../lib/walk/landmarks.ts";
 import { liftPyramidField } from "../lib/walk/pyramidLift.ts";
@@ -163,7 +164,25 @@ function cardChecks(): Outcome[] {
   ];
 }
 
+/** The two voids reported from muon counts: a conjectural layer of blocks, never rooms. */
+function muonChecks(): Outcome[] {
+  const [corridor, bigVoid] = GIZA_MUON_VOIDS;
+  const [layer] = GIZA_HYPOTHESES.filter((candidate) => candidate.id === "muonVoids");
+  const ends = (detected: (typeof GIZA_MUON_VOIDS)[number], axis: 0 | 1 | 2) => [detected.centre[axis] - detected.size[axis] / 2, detected.centre[axis] + detected.size[axis] / 2];
+  const insideCore = (detected: (typeof GIZA_MUON_VOIDS)[number]) => [0, 2].every((axis) => ends(detected, axis as 0 | 2).every((reach) => Math.abs(reach) < coreSideAtM(khufu, ends(detected, 1)[1]) / 2));
+  const clearOf = (detected: (typeof GIZA_MUON_VOIDS)[number]) => voids.every((room) => { const { least, greatest } = voidsExtent([room]); return ([0, 1, 2] as const).some((axis) => ends(detected, axis)[1] < least[axis] || ends(detected, axis)[0] > greatest[axis]); });
+  const queensFloorM = voidOf("queens-chamber").from[1];
+  const fromQueensM = Math.hypot(bigVoid.centre[1] - queensFloorM, bigVoid.centre[2]);
+  const passageUnderM = (southM: number) => { const { from, to } = voidOf("descending-passage"); return from[1] + ((southM - from[2]) / (to[2] - from[2])) * (to[1] - from[1]) + profileHeightM(voidOf("descending-passage").profile); };
+  return [
+    ["the muon voids are a conjectural layer, off until asked for, with both papers, saying nobody has entered them and naming no purpose", layer !== undefined && layer.measured !== true && layer.sources.length === 2 && layer.sources.every((source) => source.url.startsWith("https://doi.org/10.1038/")) && layer.note.includes("Nobody has entered either") && layer.note.includes("neither paper says what it was for") && hypothesisFootnote(GIZA_HYPOTHESES, ["muonVoids"]).includes("muon counts") && field.detectedVoids?.khufu.layer === "muonVoids" && field.detectedVoids.khufu.voids === GIZA_MUON_VOIDS],
+    ["each is a block inside the core that stands, clear of every room Petrie measured, and says what in it is this model's own", GIZA_MUON_VOIDS.length === 2 && GIZA_MUON_VOIDS.every((detected) => insideCore(detected) && clearOf(detected) && detected.estimated.length > 80 && layer.note.includes(detected.estimated))],
+    ["the corridor is the paper's 2.02 by 2.18 by 9.06 m with its floor 20 m up, on the passage plane, above the entrance passage all along, and 0.84 m inside the core's face", near(corridor.size[0], NORTH_FACE_CORRIDOR_PRINTED_M.width) && near(corridor.size[1], 2.18) && near(corridor.size[2], 9.06) && near(ends(corridor, 1)[0], 20) && corridor.centre[0] === cutEastM && ends(corridor, 2).every((southM) => passageUnderM(southM) < ends(corridor, 1)[0]) && near(-ends(corridor, 2)[0], coreSideAtM(khufu, ends(corridor, 1)[1]) / 2 - 0.84)],
+    ["the Big Void is 30 m long from over the middle of the pyramid northward, above the Grand Gallery, its north end at a tangent of 0.8 from the Queen's Chamber floor and its middle within a metre of the paper's 40 to 50 m from it", near(bigVoid.size[2], BIG_VOID_PRINTED.leastLengthM) && near(ends(bigVoid, 2)[1], 0) && ends(bigVoid, 1)[0] > roofM(voidOf("grand-gallery")) && bigVoid.centre[0] === cutEastM && near(-ends(bigVoid, 2)[0] / (bigVoid.centre[1] - queensFloorM), 0.8) && fromQueensM > 39 && fromQueensM < 50],
+  ];
+}
+
 /** Every check of this file, as a label and whether it passed. */
 export function gizaInteriorChecks(): Outcome[] {
-  return [...placeChecks(), ...joinChecks(), ...figureChecks(), ...levelChecks(), ...shapeChecks(), ...cutChecks(), ...cardChecks(), ...gizaOtherInteriorChecks()];
+  return [...placeChecks(), ...joinChecks(), ...figureChecks(), ...levelChecks(), ...shapeChecks(), ...cutChecks(), ...cardChecks(), ...muonChecks(), ...gizaOtherInteriorChecks()];
 }

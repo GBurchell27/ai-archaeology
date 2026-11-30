@@ -13,6 +13,7 @@ import { KHAFRE_INTERIOR, KHAFRE_INTERIOR_NOTE, KHAFRE_INTERIOR_SOURCES } from "
 import { KHUFU_INTERIOR, KHUFU_INTERIOR_NOTE, KHUFU_INTERIOR_SOURCES } from "./gizaKhufuInterior";
 import { GIZA_CENTRES_FROM_KHUFU, GIZA_MODEL_NOTE, GIZA_PYRAMIDS, GIZA_SOURCES, GIZA_SURVEY_AXES_ARCMIN, GIZA_WALK_RADIUS_M, GIZA_WALK_SCALE, GIZA_WALKER_START_FROM_KHUFU } from "./gizaLayout";
 import { MENKAURE_INTERIOR, MENKAURE_INTERIOR_NOTE, MENKAURE_INTERIOR_SOURCES } from "./gizaMenkaureInterior";
+import { GIZA_MUON_VOIDS } from "./gizaMuonVoids";
 import { GIZA_QUEENS_PYRAMIDS, GIZA_QUEENS_SOURCES } from "./gizaQueensPyramids";
 import { GIZA_SURROUND_NOTE, GIZA_SURROUND_SOURCES, gizaSurroundLandmarkPlaces, gizaSurroundObstacles, gizaSurroundings } from "./gizaSurroundings";
 import { interiorLandmarkPlaces, type PyramidInterior } from "./pyramidInterior";
@@ -83,7 +84,7 @@ function gizaField(): PyramidField {
   const pavementPlace = groundStripLandmarkPlace(pavement, pavement.endWidthsM[0] / 2);
   const surroundings = gizaSurroundings(field.pyramids);
   const landmarkPlaces = { ...field.landmarkPlaces, ...boatPitLandmarkPlaces(gizaBoatPits()), [pavement.id]: pavementPlace, ...gizaSurroundLandmarkPlaces(surroundings), ...interiorPlaces(field.pyramids) };
-  return { ...field, interiors: GIZA_INTERIORS, obstacles: [...field.obstacles, ...gizaSurroundObstacles(surroundings)], landmarkPlaces };
+  return { ...field, interiors: GIZA_INTERIORS, detectedVoids: { khufu: { layer: "muonVoids", voids: GIZA_MUON_VOIDS } }, obstacles: [...field.obstacles, ...gizaSurroundObstacles(surroundings)], landmarkPlaces };
 }
 
 export const GIZA_MODEL: WalkModel = {

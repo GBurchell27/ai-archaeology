@@ -11,6 +11,7 @@ import { STONE_COLOUR } from "./EnclosureStones";
 import { InstancedBlocks } from "./InstancedBlocks";
 import { PyramidCasingMaterial } from "./PyramidCasingMaterial";
 import { PyramidCutaway } from "./PyramidCutaway";
+import { PyramidDetectedVoids } from "./PyramidDetectedVoids";
 import { PyramidInteriorRooms } from "./PyramidInterior";
 import { masonryHollows } from "./pyramidInteriorShader";
 import { courseMasonryShader } from "./pyramidMasonry";
@@ -80,12 +81,14 @@ function useCuts(site: PyramidField, isCut: boolean): CutByCentre {
 }
 
 /** The rooms inside one pyramid, and its cut face while it is cut open, in the pyramid's own frame on its lifted base. */
-function PyramidInside({ site, pyramid, interior, cut }: { site: PyramidField; pyramid: Pyramid; interior: PyramidInterior; cut: Plane[] | null }) {
+function PyramidInside({ site, pyramid, interior, cut, hypotheses }: { site: PyramidField; pyramid: Pyramid; interior: PyramidInterior; cut: Plane[] | null; hypotheses: readonly HypothesisLayerId[] }) {
   const baseM = useMemo(() => floorOf(coursesOf(site, pyramid)), [site, pyramid]);
+  const detected = site.detectedVoids?.[pyramid.id];
   return (
     <group position={[pyramid.centre[0], baseM, pyramid.centre[1]]} rotation={[0, yawOfAzimuthRad(pyramid.azimuthArcmin), 0]}>
       <PyramidInteriorRooms voids={interior.voids} cut={cut} />
       {cut ? <PyramidCutaway pyramid={pyramid} interior={interior} /> : null}
+      {detected && hypotheses.includes(detected.layer) ? <PyramidDetectedVoids voids={detected.voids} /> : null}
     </group>
   );
 }
@@ -139,7 +142,7 @@ export function PyramidSite({ site, hypotheses }: { site: PyramidField; hypothes
       ))}
       {(site.interiors ?? []).map((interior) => {
         const pyramid = site.pyramids.find((candidate) => candidate.id === interior.pyramidId);
-        return pyramid ? <PyramidInside key={interior.pyramidId} site={site} pyramid={pyramid} interior={interior} cut={cutOf(pyramid.centre)} /> : null;
+        return pyramid ? <PyramidInside key={interior.pyramidId} site={site} pyramid={pyramid} interior={interior} cut={cutOf(pyramid.centre)} hypotheses={hypotheses} /> : null;
       })}
       {site.standingCasing.map((frustum, index) => (
         <StandingCasing key={`standing-${index}`} frustum={frustum} cut={cutOf(frustum.centre)} />

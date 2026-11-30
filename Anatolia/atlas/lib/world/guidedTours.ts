@@ -3,7 +3,7 @@
 
 export interface GuidedTourStop {
   siteId: string;
-  /** Empty when the site card itself is the text, as on the wonders route. */
+  /** Empty when the site card itself is the text, as at most stops of the wonders route. */
   caption: string;
   /** Where the caption's facts come from. Empty when there is no caption. */
   source: string;
@@ -15,6 +15,17 @@ export interface GuidedTour {
   summary: string;
   stops: readonly GuidedTourStop[];
 }
+
+/**
+ * The wonders stops that say more than their site card does. The Giza figures are Petrie's, as held in
+ * `lib/walk/gizaLayout.ts` (9068.8 and 5776.0 inches); the check compares them with that file.
+ */
+const WONDERS_CAPTIONS: Readonly<Record<string, Pick<GuidedTourStop, "caption" | "source">>> = {
+  Q12508: {
+    caption: "Petrie's survey gives the Great Pyramid a cased base about 230 m a side and an original height of about 147 m. The walk of this site is drawn from his figures, and its pyramids can be cut open to show the passages and rooms he and Perring measured.",
+    source: "Petrie 1883, The Pyramids and Temples of Gizeh, §25; Vyse 1840, Perring's tables.",
+  },
+};
 
 /** The original route: earliest monumental building first, then outward. */
 export const WONDERS_TOUR: GuidedTour = {
@@ -34,7 +45,7 @@ export const WONDERS_TOUR: GuidedTour = {
     "Q12508", // Giza pyramid complex
     "Q219279", // Caral
     "Q5725", // Mohenjo-daro
-  ].map((siteId) => ({ siteId, caption: "", source: "" })),
+  ].map((siteId) => ({ siteId, ...(WONDERS_CAPTIONS[siteId] ?? { caption: "", source: "" }) })),
 };
 
 /**
