@@ -108,6 +108,18 @@ check("each undated catalogue stop is drawn only while the tour names it", undat
   return siteMatches(core, row, revealed, ["tell"]) && !siteMatches(core, row, hidden, ["tell"]);
 }));
 
+const { nearbyStops } = await import("../lib/world/nearMe.ts");
+const pins = JSON.parse(readFileSync(join(root, "public/world/core.json"), "utf8"));
+const city = { latitude: 37.16, longitude: 38.79 };
+const ranked = nearbyStops(pins, city);
+check("nearest stops from Şanlıurfa", ranked[0]?.id === "Q1117607" && ranked[1]?.id === "Q214944");
+check("Göbekli Tepe distance and bearing", Math.abs(ranked[1].km - 13.68) < 0.13 && ranked[1].bearing === "NE");
+check("every row is a published stop", ranked.every(row => seen.has(row.id)));
+check("no distant stops", !nearbyStops(pins, { latitude: 0, longitude: 0 }).length);
+check("ignore non-tour pins even at zero distance", !nearbyStops({
+  id: ["unknown"], name: ["Unknown"], lon: [city.longitude], lat: [city.latitude],
+}, city).length);
+
 if (failed > 0) {
   console.error(`${failed} failed`);
   process.exit(1);

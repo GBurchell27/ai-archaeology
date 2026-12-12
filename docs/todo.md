@@ -1,5 +1,7 @@
 # To do
 
+- [ ] **Near me (#25).** Check location permission on a phone. Hamzan Hill needs a detail shard and is omitted from the core-only distance list. Check access guidance with site managers before adding individual visit advice.
+
 Written 2026-11-19. The direction is in [`roadmap.md`](roadmap.md): vision and milestones M1 to M5. This file is the task list that hits them. Each task is tagged with its milestone. Background and before/after screenshots for the splat work are in `data/splat/_diagnose/overnight_log.md` (not in git). How the splats are built is in `scripts/splat/README.md`.
 
 Features 1 to 9 and 11 of the list agreed on 2026-11-19 are built; [`world-atlas.md`](world-atlas.md) and [`theories.md`](theories.md) describe them. What remains is filed below. Ongoing work is not a milestone.

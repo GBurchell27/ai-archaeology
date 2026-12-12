@@ -16,7 +16,7 @@ export interface WonderTourViewModel {
   at: number | null;
   caption: string;
   source: string;
-  start(tourId?: string): void;
+  start(tourId?: string, stopId?: string): void;
   step(delta: 1 | -1): void;
   end(): void;
 }
@@ -187,7 +187,7 @@ export function useWonderTour(options: {
 }): WonderTourViewModel {
   const { tourId, stops, at, stopId, begin, end } = useTourPlayback(options);
   useReportTour(options.catalogue !== null, at, tourId, stopId, options.initialTourId, options.onChange);
-  const start = useCallback((id?: string) => begin(id ?? WONDERS_TOUR.id), [begin]);
+  const start = useCallback((id?: string, stop?: string) => begin(id ?? WONDERS_TOUR.id, stop), [begin]);
   const step = useCallback((delta: 1 | -1) => {
     if (at === null || !tourId) return;
     const next = stops[at + delta];
