@@ -109,7 +109,7 @@ A smoke test for a person on the real GPU, in order. Open `/?view=walk&site=Q125
 - [ ] **M5. Çatalhöyük and Hattusa.** Not on the owner's list. Published dimensions only, estimates marked `[EST]`, photographs only under an open licence. Build only if this milestone is pulled forward.
 - [ ] **M5. Further walks not on the mystery list.** Nemrut, then one court at Karnak, one approach at Petra, one enclosure at Angkor. A `data-sources.md` row before any download.
 - [ ] **M5. LiDAR recall on published sites in a Maya window.** Read INEGI's terms into `data-sources.md` before any download. The score is against published sites. Shareable output is a coarse cell or a point moved by at least 5 km. No public pin. A hit is not a discovery. No restricted Maya lidar and no paid data.
-- [ ] **M5. Offline shell.** Cache the app shell and the catalogue files the site already serves. Leave the splats on the network.
+- [ ] **M5. Offline shell (#22).** The production globe and Taş Tepeler tour work offline in headless Chrome. Check home-screen installation and reopening on Android and iOS, then verify replacement across two hosted builds. Splats and map tiles stay online.
 - [ ] **M5. Embed of one published site.** The address takes a site id. Imagery follows the basemap decision under Decisions waiting.
 
 ## Ongoing / maintenance

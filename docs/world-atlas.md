@@ -44,6 +44,14 @@ No parameters means the globe at its default look (38°E, 30°N, 13,000 km) with
 
 The globe's top bar, the Anatolia map, the place view and the walk each have **Share**. On a site card it copies `/site/<slug>`. On a view it copies the address of that view, or the pretty path when that is what is open, and leaves out `&model=` when that value is a recording-pattern layer. A phone with a share sheet uses it; a desktop copies the link and says so.
 
+## Installing and reading offline
+
+On a production build, open the globe online and let it finish saving its files. The About panel gives install instructions. Reopen from the home screen and choose Wonders → Taş Tepeler. The globe has catalogue pins without map imagery. Captions, references, site cards and bundled news remain readable. External links, images, sign-in, terrain and photographic walks need a connection. Browser storage can be evicted.
+
+`components/useOfflineTour.ts` registers `/sw.js` in production. `app/sw.js/route.ts` builds an explicit list of public shell assets, core catalogue files and the detail shards named by the tour. `worker.js` saves an anonymous globe page and those files, checks the network first for catalogue updates and uses the saved globe for offline root navigations. A new build installs a new cache before retiring the previous tour cache. No API responses, third-party tiles or splats enter this cache. Shared site paths and restoring the last stop are outside the offline flow.
+
+After a production build, run `node --experimental-strip-types scripts/check_offline_tour.mjs` with the same `ATLAS_DIST_DIR`. The check starts a local production server on port 43129, checks Chrome installability and cache replacement, stops the server and opens every tour stop offline.
+
 ## The globe scene
 
 `components/globe/GlobeView.tsx` owns the canvas. `GlobeSurface.tsx` draws the Earth with `3d-tiles-renderer`: a generated WGS84 ellipsoid with XYZ imagery draped on it, and `GlobeControls` for orbit, zoom and tilt.

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useOfflineTour } from "./useOfflineTour";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { GlobeLook, LonLat } from "@/lib/globe/ellipsoid";
 import { globeLookFromAtlas, type AtlasLook } from "@/lib/globe/handoff";
@@ -93,6 +94,7 @@ function writeUrl(search: string, entry: HistoryEntry = "replace"): void {
 
 /** Owns which of the four views is showing, the crossfade between them, and the address bar. */
 export function WorldCoordinator(props: { regional: RegionalTerrain | null; initialView: WorldViewState; sharedSiteId?: string }) {
+  useOfflineTour();
   const [mounted, setMounted] = useState<{ current: MountedScene; leaving: MountedScene | null }>(
     () => ({ current: { scene: sceneFromUrl(props.initialView, props.sharedSiteId), key: 0 }, leaving: null }),
   );

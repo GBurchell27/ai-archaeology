@@ -18,6 +18,10 @@ export function AboutPanel(props: { index: WorldIndex | null; onClose(): void })
         <p className={`${ui.serif} ${styles.lead}`}>
           A globe of archaeological sites that have already been published, for reading and for looking at the land they sit in.
         </p>
+        <h3 className={ui.eyebrow}>Install the atlas</h3>
+        <p>Choose Install in your browser menu, or Share → Add to Home Screen on iPhone or iPad.
+          Open the globe online first. Offline, start Taş Tepeler from Wonders. Imagery, terrain,
+          photographs and accounts need a connection. Your browser may clear saved files.</p>
         <h3 className={ui.eyebrow}>What a pin means</h3>
         <p>
           A pin is a published record, not a discovery. Every point comes from an open catalogue and links back to its entry there.
