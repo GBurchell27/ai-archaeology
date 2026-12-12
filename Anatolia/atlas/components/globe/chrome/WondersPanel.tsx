@@ -1,7 +1,8 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
-import type { FeaturedSite } from "@/lib/world/catalogueTypes";
+import { NearMePanel } from "./NearMePanel";
+import type { FeaturedSite, SiteColumns } from "@/lib/world/catalogueTypes";
 import { TAS_TEPELER_TOUR, WONDERS_TOUR } from "@/lib/world/guidedTours";
 import { WONDER_STATUS, categoryTitle, groupWonders, type WonderGrouping } from "@/lib/world/wonders";
 import { formatSiteDates } from "@/lib/world/worldEras";
@@ -18,16 +19,20 @@ const GROUPINGS: { id: WonderGrouping; label: string }[] = [
 
 /** The curated list of remarkable early monuments: browse, filter, jump to one at random, or take the tour. */
 export function WondersPanel(props: {
+  core?: SiteColumns;
   featured: FeaturedSite[];
   tourLength: number;
   onVisit(siteId: string): void;
   onRandom(): void;
-  onStartTour(tourId: string): void;
+  onStartTour(tourId: string, stop?: string): void;
   onClose(): void;
 }) {
   const [grouping, setGrouping] = useState<WonderGrouping>("era");
   const [query, setQuery] = useState("");
   const groups = useMemo(() => groupWonders(props.featured, grouping, query), [props.featured, grouping, query]);
+
+  const [near, setNear] = useState(false);
+  if (near && props.core) return <NearMePanel {...props} core={props.core} onBack={() => setNear(false)} />;
 
   const toolbar = (
     <div className={styles.toolbar}>
@@ -42,6 +47,9 @@ export function WondersPanel(props: {
         ) : null}
         <button type="button" className={ui.button} data-action="start-tas-tepeler-tour" data-tour={TAS_TEPELER_TOUR.id} onClick={() => props.onStartTour(TAS_TEPELER_TOUR.id)}>
           {TAS_TEPELER_TOUR.title}
+        </button>
+        <button type="button" className={ui.button} disabled={!props.core} onClick={() => setNear(true)} data-action="near-me">
+          Near me
         </button>
       </div>
       <div className={styles.filters}>

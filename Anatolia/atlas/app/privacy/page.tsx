@@ -19,6 +19,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Without an account",
     points: [
       "The atlas is open to everyone and needs no account. It has no advertising, no analytics and no tracking.",
+      "Near me asks for your position only when you choose Use my location. The atlas calculates distances in your browser and never saves or sends your position.",
       "Your browser keeps your settings (theme, layers, timeline) on your own device. They are not sent anywhere.",
       "The globe's imagery comes from NASA or, if you choose it, EOX; a site card's photograph comes from Wikimedia Commons. Those hosts see your IP address and browser, as any website you open does. So does the company that hosts this site.",
     ],

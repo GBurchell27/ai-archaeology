@@ -99,6 +99,7 @@ export const ExplorerChrome = memo(function ExplorerChrome(props: ExplorerChrome
         <div className={styles.slot} hidden={selected !== null}>
           {panel === "wonders" ? (
             <WondersPanel
+              core={catalogue?.core}
               featured={catalogue?.featured ?? []}
               tourLength={tour.stops.length}
               onVisit={selection.visitById}
