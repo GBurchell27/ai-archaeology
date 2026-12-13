@@ -21,6 +21,7 @@ import { walkScaleOf } from "@/lib/walk/walkScale";
 import { moveLimits, startPosition, type GroundHeight, type MoveMode } from "@/lib/walk/walkMovement";
 import { EnclosureFloors } from "./EnclosureFloors";
 import { EnclosureStones } from "./EnclosureStones";
+import { OsirisSection } from "./OsirisSection";
 import { GizaGroundOutlines } from "./GizaGroundOutlines";
 import { GizaGround } from "./GizaGround";
 import { GizaSurroundings } from "./GizaSurroundings";
@@ -101,13 +102,14 @@ function ModelCanvas({ model, eyeHeightM, mode, landmarks, hypotheses, onNearest
       {terrain ? <GizaGround terrain={terrain} /> : null}
       {terrain ? <GizaGroundOutlines terrain={terrain} /> : null}
       {terrain ? <GizaSurroundings terrain={terrain} /> : null}
+      {terrain && hypotheses.includes("osiris") ? <OsirisSection terrain={terrain} /> : null}
       <EnclosureFloors enclosures={enclosures} />
       <EnclosureStones boxes={boxes} />
       {rockCut ? <RockCutSite site={rockCut} hypotheses={hypotheses} /> : null}
       {field ? <PyramidSite site={field} hypotheses={hypotheses} /> : null}
       {hypotheses.includes("roofs") ? <HypothesisRoofs enclosures={enclosures} /> : null}
       {surroundingsShown ? <SteppePlants enclosures={enclosures} /> : null}
-      <LandmarkMarkers landmarks={openAir} showNames={mode === "fly"} scale={scale.markerScale} groundAt={ground} />
+      <LandmarkMarkers landmarks={openAir} showNames={mode === "fly"} scale={terrain && mode === "walk" ? scale.markerScale * 0.32 : scale.markerScale} groundAt={ground} />
       <LandmarkMarkers landmarks={rooms} showNames={mode === "fly"} scale={ROOM_MARKER_SCALE} groundAt={ground} />
       <LandmarkWatcher landmarks={placed} onNearest={onNearestLandmark} />
       <WalkControls mode={mode} limits={limits} onLockChange={onLockChange} onLiftOff={onLiftOff} walker={walker} />

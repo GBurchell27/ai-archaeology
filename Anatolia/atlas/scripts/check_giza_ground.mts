@@ -13,6 +13,7 @@ register(`data:text/javascript,${encodeURIComponent(`
   }
 `)}`);
 
+const { gravelTone, GRAVEL_SIDE } = await import("../lib/walk/gizaGravel.ts");
 const { GROUND_GRAIN_REACH, groundEdgeHaze } = await import("../lib/walk/gizaGroundLook.ts");
 const { readGizaTerrainRecord } = await import("../lib/walk/gizaTerrain.ts");
 const { GIZA_MODEL } = await import("../lib/walk/gizaModel.ts");
@@ -25,6 +26,10 @@ function check(label: string, condition: boolean): void {
   failed += 1;
   console.error("FAIL", label);
 }
+
+const gravel = gravelTone();
+check("the seamless gravel fills one square and has highlights and shadows", gravel.length === GRAVEL_SIDE ** 2 && gravel.some(v => v < 60) && gravel.some(v => v > 200));
+check("the same ground appears on every visit", Buffer.from(gravel).equals(Buffer.from(gravelTone())));
 
 // A small window with round numbers: 40 by 60 cells of 10 m, its north-west corner at (-100, 50).
 const sample = groundEdgeHaze({ width: 40, height: 60, cellM: 10, westM: -100, northM: 50 });
@@ -45,7 +50,7 @@ check("no ground a walker can stand on has begun to pale", fromMiddle(0, 0) + GI
 
 const highestGroundM = record.maxM - record.datumM;
 check("the grain fades between two distances", GROUND_GRAIN_REACH.fullToM > 0 && GROUND_GRAIN_REACH.fullToM < GROUND_GRAIN_REACH.goneByM);
-check("from the fly ceiling the satellite picture carries no grain", GROUND_GRAIN_REACH.goneByM < walkScaleOf(GIZA_MODEL).highestCeilingM - highestGroundM);
+check("fine sand fades below the fly ceiling", GROUND_GRAIN_REACH.goneByM < walkScaleOf(GIZA_MODEL).highestCeilingM - highestGroundM);
 
 console.log(JSON.stringify({ ok: failed === 0, failed }));
 process.exit(failed === 0 ? 0 : 1);

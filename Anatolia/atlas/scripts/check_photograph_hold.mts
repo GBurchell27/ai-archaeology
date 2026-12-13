@@ -13,7 +13,7 @@ register(`data:text/javascript,${encodeURIComponent(`
   }
 `)}`);
 
-type Body = { size: number };
+type Body = ArrayBuffer;
 type PendingFetch = {
   url: string;
   signal: AbortSignal;
@@ -25,7 +25,9 @@ const revoked: string[] = [];
 const fetches: PendingFetch[] = [];
 let nextBlob = 0;
 
-URL.createObjectURL = (() => {
+let captured: Blob;
+URL.createObjectURL = ((blob: Blob) => {
+  captured = blob;
   const url = `blob:mock-${++nextBlob}`;
   created.push(url);
   return url;
@@ -53,7 +55,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
           fail();
           return;
         }
-        resolve({ ok: true, status: 200, blob: async () => body });
+        resolve({ ok: true, status: 200, arrayBuffer: async () => body.slice(0) });
       },
     });
   });
@@ -69,7 +71,7 @@ function check(label: string, condition: boolean): void {
   console.error("FAIL", label);
 }
 
-const oneRecord = { size: 32 };
+const oneRecord = new ArrayBuffer(32);
 const gobekli = "/splats/gobekli-tepe.splat";
 
 const first = holdPhotograph(gobekli);
@@ -106,6 +108,18 @@ check("the aborted path is fetched again, not reused", fetches.filter((item) => 
 fetches.at(-1)?.finish(oneRecord);
 await third.promise;
 third.release();
+
+const sphinx = holdPhotograph("/splats/giza-sphinx.splat");
+const pair = Uint8Array.from({ length: 64 }, (_, i) => i + 1);
+new Float32Array(pair.buffer, 0, 6).set([-2, 1, 0, 0.5, 1, 2]);
+new Float32Array(pair.buffer, 32, 6).set([1, 2, 3, 1, 1, 1]);
+fetches.at(-1)?.finish(pair.buffer);
+await sphinx.promise;
+const scaled = await captured!.arrayBuffer();
+const fields = new Float32Array(scaled);
+check("Giza centres and radii reach the sorter in metres", fields[0] === -39 && fields[3] === 9.75 && fields[8] === 19.5 && fields[13] === 19.5);
+check("colour and rotation bytes survive scaling", new Uint8Array(scaled).every((byte, i) => i % 32 < 24 || byte === pair[i]));
+sphinx.release();
 
 console.log(JSON.stringify({ ok: failed === 0, failed }));
 process.exit(failed === 0 ? 0 : 1);

@@ -41,7 +41,7 @@
  * [EST] for the causeway: its middle line is taken to meet the west wall of the valley temple where Fig. 4.1 draws
  * it, and to run straight from there for the whole 495 m at [NR]'s azimuth. No source read says between which two
  * points the 495 m is measured, nor fixes the upper end, so the upper end drawn may be 15 m out. It ends short of the
- * Second Pyramid, where the upper temple stood: that temple is not drawn, because no source read gives its size.
+ * Second Pyramid, where the upper temple stood: see gizaCausewaySites.ts for its footprint.
  *
  * Disagreements, kept and not settled:
  * - The causeway's direction. [NR] measured 13°26′ and 13°33′ from due east; [L] prints 13°41′; and on [L]'s own

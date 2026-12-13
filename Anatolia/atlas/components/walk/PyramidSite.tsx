@@ -7,7 +7,6 @@ import type { HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
 import { coursesWestOfCut, interiorToWalk, type PyramidInterior } from "@/lib/walk/pyramidInterior";
 import { carriedDown, coreSlopeRad, yawOfAzimuthRad, type Pyramid, type PyramidField, type SquareFrustum } from "@/lib/walk/pyramidModel";
 import type { StoneBox } from "@/lib/walk/enclosureModel";
-import { STONE_COLOUR } from "./EnclosureStones";
 import { InstancedBlocks } from "./InstancedBlocks";
 import { PyramidCasingMaterial } from "./PyramidCasingMaterial";
 import { PyramidCutaway } from "./PyramidCutaway";
@@ -17,7 +16,8 @@ import { masonryHollows } from "./pyramidInteriorShader";
 import { courseMasonryShader } from "./pyramidMasonry";
 
 /** Weathered casing that still stands, and the two stones of the casing as first built. Chosen by eye. */
-const STANDING_CASING_COLOUR = "#cdbfa3";
+const STANDING_CASING_COLOUR = "#e6d6b8";
+const CORE_COLOUR = "#d4b68c";
 const AS_BUILT_COLOUR: Record<SquareFrustum["tone"], string> = { limestone: "#f1ead9", granite: "#a98274" };
 /** How strongly each stone's own grain shows through the casing as first built. Chosen by eye. */
 const AS_BUILT_SPECKLE: Record<SquareFrustum["tone"], number> = { limestone: 0, granite: 0.3 };
@@ -107,10 +107,10 @@ function PyramidCore({ site, pyramid, cutEastM }: { site: PyramidField; pyramid:
     const floorM = floorOf(courses);
     const interior = site.interiors?.find((candidate) => candidate.pyramidId === pyramid.id);
     const hollows = interior ? masonryHollows(interior.voids, { centre: [pyramid.centre[0], floorM, pyramid.centre[1]], yawRad: yawOfAzimuthRad(pyramid.azimuthArcmin) }) : undefined;
-    return courseMasonryShader({ colour: STONE_COLOUR.stone, floorM, faceSlopeRad: coreSlopeRad(pyramid), hollows });
+    return courseMasonryShader({ colour: CORE_COLOUR, floorM, faceSlopeRad: coreSlopeRad(pyramid), hollows });
   }, [site, courses, pyramid]);
   return (
-    <InstancedBlocks blocks={courses} colour={STONE_COLOUR.stone} castShadow={false} grained stoneShader={masonry}>
+    <InstancedBlocks blocks={courses} colour={CORE_COLOUR} castShadow={false} grained stoneShader={masonry}>
       <boxGeometry />
     </InstancedBlocks>
   );

@@ -9,8 +9,10 @@ import { readFileSync } from "node:fs";
 import type { PlanPoint } from "../lib/walk/enclosureModel.ts";
 import { BASALT_PAVEMENT_PRINTED_CORNERS, BASALT_PAVEMENT_PUBLISHED_M } from "../lib/walk/gizaBasaltPavement.ts";
 import { BOAT_PIT_PUBLISHED_LENGTHS_M, boatPitGroundLevelsM, fromEastSide, marksApartM, pitCrossSections, pitLengthM, pitOutline, type BoatPit, type GroundStrip } from "../lib/walk/gizaBoatPits.ts";
+import { MORTUARY_ID, OSIRIS_ID, OSIRIS_LEVELS, OSIRIS_PARTS } from "../lib/walk/gizaCausewaySites.ts";
+import { gizaSurroundings } from "../lib/walk/gizaSurroundings.ts";
 import { GIZA_LANDMARKS } from "../lib/walk/gizaLandmarks.ts";
-import { GIZA_MODEL, gizaBasaltPavement, gizaBoatPits, gizaGroundOutlines } from "../lib/walk/gizaModel.ts";
+import { GIZA_MODEL, OSIRIS_CENTRE, gizaBasaltPavement, gizaBoatPits, gizaGroundOutlines } from "../lib/walk/gizaModel.ts";
 import { decodeGizaHeight, heightAt, readGizaTerrainRecord, type GizaTerrain } from "../lib/walk/gizaTerrain.ts";
 import { nearestLandmark, placeOnModel } from "../lib/walk/landmarks.ts";
 import { modelObstacles } from "../lib/walk/modelObstacles.ts";
@@ -98,7 +100,7 @@ function pavementPlaceChecks(pavement: GroundStrip, pits: readonly BoatPit[], te
     ["and 5 m and more from every trench outline", cuts.every((point) => pitCuts.every((pitPoint) => apart(point, pitPoint) > 5))],
     ["it lies on the committed ground near the Great Pyramid's base level and stops nobody", Number.isFinite(level) && near(level, terrain.baseOffsetM.khufu, 3) && modelObstacles(GIZA_MODEL).length === 13 && isClearOf(modelObstacles(GIZA_MODEL), middle)],
     ["its card names Petrie's section, says what is the model's own, and shows to someone standing on it", card !== undefined && card.source.label.includes("§28") && card.description.includes("this model's own") && card.description.includes("no wall, pillar or room of the temple is drawn") && nearestLandmark(placeOnModel(GIZA_LANDMARKS.landmarks, GIZA_MODEL), [middle[0], EYE_M, middle[1]], LOOK_NORTH)?.landmark.id === pavement.id],
-    ["four flat shapes are drawn on the ground: three cuttings and one pavement", gizaGroundOutlines().map((outline) => outline.kind).join() === "cutting,cutting,cutting,pavement"],
+    ["six ground features include the temple footprint and buried shaft projection", gizaGroundOutlines().map((outline) => outline.kind).join() === "cutting,cutting,cutting,pavement,temple,projection"],
   ];
 }
 
@@ -129,11 +131,34 @@ function viewpointChecks(pits: readonly BoatPit[], terrain: GizaTerrain): Outcom
   ];
 }
 
+function routeChecks(terrain: GizaTerrain): Outcome[] {
+  const temple = gizaGroundOutlines().find(o => o.strip.id === MORTUARY_ID)!.strip;
+  const mouth = gizaGroundOutlines().find(o => o.strip.id === OSIRIS_ID)!.strip;
+  const khafre = field.pyramids.find(p => p.id === "khafre")!;
+  const queen = field.firstBuiltOnly!.find(p => p.id === "khufu-queen-c")!;
+  const causeway = gizaSurroundings(field.pyramids).outlines.find(o => o.kind === "causeway")!.strip;
+  const [start, end] = causeway.axis;
+  const shafts = OSIRIS_PARTS.filter(part => part.kind === "shaft");
+  const layer = GIZA_MODEL.hypotheses.find(l => l.id === "osiris")!;
+  const stand = layer.viewpoint!.standAt;
+  const placed = placeOnModel(GIZA_LANDMARKS.landmarks, GIZA_MODEL);
+  const cardAt = ([x, z]: PlanPoint) => nearestLandmark(placed, [x, EYE_M, z], LOOK_NORTH)?.landmark.id;
+  return [
+    ["the mortuary outline lies east of Khafre at the top of the route", near(pitLengthM(temple), 111.2) && temple.endWidthsM[0] === 56.2 && temple.axis[0][0] > khafre.centre[0] + khafre.casingBaseM / 2 && apart(end, temple.axis[1]) < 15],
+    ["the shaft is under the causeway south of G I-c", near(OSIRIS_CENTRE[0], queen.centre[0]) && OSIRIS_CENTRE[1] > queen.centre[1] && near(apart(start, OSIRIS_CENTRE) + apart(OSIRIS_CENTRE, end), 495)],
+    ["the projection follows the mouth of A", near(pitLengthM(mouth), 3) && mouth.endWidthsM[0] === 2.6],
+    ["the two cards take precedence at their own centres", cardAt(OSIRIS_CENTRE) === OSIRIS_ID && cardAt([temple.axis[0][0] + 55.6, temple.axis[0][1]]) === MORTUARY_ID],
+    ["three drops and the step into B give three levels", shafts.length === 3 && shafts.every((s, i) => s.size[1] === [9.62, 13.25, 7.5][i] && near(s.centre[1] - s.size[1] / 2 - (i === 1 ? 0.28 : 0), OSIRIS_LEVELS[i])) && near(OSIRIS_LEVELS[2], -30.65)],
+    ["the bottom level is a floor without an invented ceiling", OSIRIS_PARTS.some(p => p.name === "I" && p.kind === "floor" && p.size[1] === 0)],
+    ["the section has a clear viewpoint on the terrain", !!layer.measured && !!layer.viewpoint?.relativeToGround && Math.hypot(...stand) < GIZA_MODEL.walkRadiusM && isClearOf(modelObstacles(GIZA_MODEL), [...stand]) && Number.isFinite(heightAt(terrain, ...stand))],
+  ];
+}
+
 /** Every check of this file, as a label and whether it passed. */
 export function gizaPlaceChecks(): Outcome[] {
   const pits = gizaBoatPits();
   const terrain = committedTerrain();
   if (pits.length !== 3) return [["three trenches are in the model", false]];
   const pavement = gizaBasaltPavement();
-  return [...pitPlaceChecks(pits, terrain), ...pitFigureChecks(pits), ...pavementFigureChecks(pavement, pits), ...pavementPlaceChecks(pavement, pits, terrain), ...pitCardChecks(pits), ...viewpointChecks(pits, terrain)];
+  return [...routeChecks(terrain), ...pitPlaceChecks(pits, terrain), ...pitFigureChecks(pits), ...pavementFigureChecks(pavement, pits), ...pavementPlaceChecks(pavement, pits, terrain), ...pitCardChecks(pits), ...viewpointChecks(pits, terrain)];
 }

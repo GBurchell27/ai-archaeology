@@ -21,6 +21,8 @@ export type WalkSite = {
   /** The walker stays within this distance of the origin. */
   walkRadiusM: number;
   alignment: SplatAlignment;
+  /** Travel and turning multipliers for Photographs only. */
+  photoControls?: { speedFactor: number; lookFactor: number };
   /** Present when the site also has a modelled reconstruction, which the walk then opens first. */
   modelId?: WalkModelId;
   /** True for a site that has a model and no photographs: no splat is looked for and no choice of source is offered. */
@@ -58,13 +60,14 @@ export const WALK_SITES: readonly WalkSite[] = [
   // The id is the world-catalogue id of the pyramid complex, so the globe card, the reading list and the questions are
   // found under the id the walk has; the Great Pyramid's card offers the same walk.
   // The photographs are of the Great Sphinx alone, in a frame of their own: the splat is not placed in the model, and
-  // the model's Sphinx of boxes is not shown with it. [EST] The radius of 160 m is for the photographs, a little past
+  // the model's Sphinx is not shown with it. [EST] The radius of 160 m is for the photographs, a little past
   // their farthest sharp viewpoint, 150 m from the start; the model brings its own radius. The walker starts where The_Great_Sphinx_of_Giza_14802854902.jpg was taken,
   // levelled from the photographers' cameras. The scale of 19.5 is [EST]: read off the structure-from-motion points
   // against the 72.55 m length and about 20.22 m height printed in Lehner's 1991 dissertation, good to about 5%.
   {
     ...walkSite("Q12508", "Giza pyramids", 160, { position: [35.15, 3.86, 10.32], rotation: [-0.173, 0.249, -0.049], scale: 19.5 }, "giza-pyramids"),
     splatUrl: "/splats/giza-sphinx.splat",
+    photoControls: { speedFactor: 3, lookFactor: 1.3 },
     creditsUrl: "/splats/giza-sphinx.credits.json",
     globeCardIds: ["Q12508", "Q37200"],
   },

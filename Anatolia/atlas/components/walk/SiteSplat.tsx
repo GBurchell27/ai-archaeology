@@ -5,7 +5,7 @@ import { useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
 import type { Vector4, WebGLRenderer } from "three";
 import type { WalkSite } from "@/lib/walk/walkSites";
-import { photoViewpoints } from "@/lib/walk/walkViewpoints";
+import { fadeViewpoints } from "@/lib/walk/walkViewpoints";
 import { useSplatFade } from "./useSplatFade";
 
 /**
@@ -38,7 +38,7 @@ function useLiveSplatRenderer(splatUrl: string) {
 
 /**
  * The splat of one site, levelled and scaled to walk metres, however many times its canvas has been rebuilt.
- * It fades out away from the places its photographs were taken from (`useSplatFade`).
+ * Sites with a distance fade use the cameras returned by `fadeViewpoints`.
  */
 type SiteSplatProps = {
   site: WalkSite;
@@ -48,12 +48,12 @@ type SiteSplatProps = {
 
 export function SiteSplat({ site, src }: SiteSplatProps) {
   useLiveSplatRenderer(src);
-  const { position, rotation, scale } = site.alignment;
-  const holder = useSplatFade(photoViewpoints(site.id));
+  const { position, rotation } = site.alignment;
+  const holder = useSplatFade(fadeViewpoints(site.id));
   return (
     // drei's `<Splat>` keeps its own ref, so the fade finds the mesh through this group.
     <group ref={holder}>
-      <Splat src={src} position={position} rotation={rotation} scale={scale} />
+      <Splat src={src} position={position} rotation={rotation} />
     </group>
   );
 }

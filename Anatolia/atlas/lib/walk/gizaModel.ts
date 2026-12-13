@@ -7,7 +7,9 @@
 
 import { seededRandom, type PlanPoint, type WalkModel } from "./enclosureModel";
 import { placeBasaltPavement } from "./gizaBasaltPavement";
-import { boatPitLandmarkPlaces, groundStripLandmarkPlace, placeBoatPits, type BoatPit, type GroundStrip } from "./gizaBoatPits";
+import { pitMiddle, boatPitLandmarkPlaces, groundStripLandmarkPlace, placeBoatPits, type BoatPit, type GroundStrip } from "./gizaBoatPits";
+import { mortuaryTemple, osirisProjection, osirisLayer, ROUTE_NOTE, ROUTE_SOURCES } from "./gizaCausewaySites";
+import { KHAFRE_CAUSEWAY_ID } from "./gizaSphinxPrecinct";
 import { GIZA_HYPOTHESES } from "./gizaHypotheses";
 import { KHAFRE_INTERIOR, KHAFRE_INTERIOR_NOTE, KHAFRE_INTERIOR_SOURCES } from "./gizaKhafreInterior";
 import { KHUFU_INTERIOR, KHUFU_INTERIOR_NOTE, KHUFU_INTERIOR_SOURCES } from "./gizaKhufuInterior";
@@ -54,11 +56,23 @@ export function gizaBasaltPavement(): GroundStrip {
 }
 
 /** What a flat shape on the ground stands for, which decides how it is drawn. */
-export type GroundOutline = { strip: GroundStrip; kind: "cutting" | "pavement" };
+export type GroundOutline = { strip: GroundStrip; kind: "cutting" | "pavement" | "temple" | "projection" };
 
-/** Every flat shape drawn on the Giza ground: the three trenches and the pavement bed. */
+/** Anchor the two route features to the same pyramid and causeway layout used by the scene. */
+function causewaySites() {
+  const pyramids = gizaPyramids();
+  const khafre = pyramids.find(p => p.id === "khafre")!;
+  const queen = gizaQueensPyramids().find(p => p.id === "khufu-queen-c")!;
+  const causeway = gizaSurroundings(pyramids).outlines.find(o => o.strip.id === KHAFRE_CAUSEWAY_ID)!.strip;
+  return { temple: mortuaryTemple(khafre.centre, khafre.casingBaseM), shaft: osirisProjection(queen.centre, causeway) };
+}
+
+const { temple, shaft } = causewaySites();
+export const OSIRIS_CENTRE = pitMiddle(shaft);
+
+/** Cuttings, pavement, temple extent and a projection of the buried shaft mouth. */
 export function gizaGroundOutlines(): GroundOutline[] {
-  return [...gizaBoatPits().map((strip) => ({ strip, kind: "cutting" as const })), { strip: gizaBasaltPavement(), kind: "pavement" }];
+  return [...gizaBoatPits().map((strip) => ({ strip, kind: "cutting" as const })), { strip: gizaBasaltPavement(), kind: "pavement" }, { strip: temple, kind: "temple" }, { strip: shaft, kind: "projection" }];
 }
 
 /** The interiors drawn, one to each main pyramid. Each is cut open on its own passage plane. */
@@ -73,7 +87,7 @@ function interiorPlaces(pyramids: readonly Pyramid[]): PyramidField["landmarkPla
   return Object.fromEntries(places);
 }
 
-const gizaNote = () => `${GIZA_MODEL_NOTE} ${GIZA_SURROUND_NOTE} ${KHUFU_INTERIOR_NOTE} ${KHAFRE_INTERIOR_NOTE} ${MENKAURE_INTERIOR_NOTE}`;
+const gizaNote = () => `${GIZA_MODEL_NOTE} ${GIZA_SURROUND_NOTE} ${ROUTE_NOTE} ${KHUFU_INTERIOR_NOTE} ${KHAFRE_INTERIOR_NOTE} ${MENKAURE_INTERIOR_NOTE}`;
 
 /** The pyramids, with their interiors and a place for the card of each shape on the ground. Nothing of those shapes is in the field itself. */
 function gizaField(): PyramidField {
@@ -83,7 +97,8 @@ function gizaField(): PyramidField {
   // reach would take the Great Pyramid's own card from someone standing at the foot of the east face.
   const pavementPlace = groundStripLandmarkPlace(pavement, pavement.endWidthsM[0] / 2);
   const surroundings = gizaSurroundings(field.pyramids);
-  const landmarkPlaces = { ...field.landmarkPlaces, ...boatPitLandmarkPlaces(gizaBoatPits()), [pavement.id]: pavementPlace, ...gizaSurroundLandmarkPlaces(surroundings), ...interiorPlaces(field.pyramids) };
+  const routePlaces = { [temple.id]: groundStripLandmarkPlace(temple, 43), [shaft.id]: groundStripLandmarkPlace(shaft, 10) };
+  const landmarkPlaces = { ...field.landmarkPlaces, ...routePlaces, ...boatPitLandmarkPlaces(gizaBoatPits()), [pavement.id]: pavementPlace, ...gizaSurroundLandmarkPlaces(surroundings), ...interiorPlaces(field.pyramids) };
   return { ...field, interiors: GIZA_INTERIORS, detectedVoids: { khufu: { layer: "muonVoids", voids: GIZA_MUON_VOIDS } }, obstacles: [...field.obstacles, ...gizaSurroundObstacles(surroundings)], landmarkPlaces };
 }
 
@@ -92,9 +107,9 @@ export const GIZA_MODEL: WalkModel = {
   walkRadiusM: GIZA_WALK_RADIUS_M,
   note: gizaNote(),
   // The same work is cited by several files; the footer lists it once, by its address.
-  sources: [...Object.values(GIZA_SOURCES), ...Object.values(GIZA_QUEENS_SOURCES), KHUFU_INTERIOR_SOURCES.summary, KHUFU_INTERIOR_SOURCES.perring, ...Object.values(KHAFRE_INTERIOR_SOURCES), ...Object.values(MENKAURE_INTERIOR_SOURCES), ...GIZA_SURROUND_SOURCES]
+  sources: [...Object.values(GIZA_SOURCES), ...Object.values(GIZA_QUEENS_SOURCES), KHUFU_INTERIOR_SOURCES.summary, KHUFU_INTERIOR_SOURCES.perring, ...Object.values(KHAFRE_INTERIOR_SOURCES), ...Object.values(MENKAURE_INTERIOR_SOURCES), ...GIZA_SURROUND_SOURCES, ...ROUTE_SOURCES]
     .filter((source, index, all) => all.findIndex((other) => other.url === source.url) === index),
-  hypotheses: GIZA_HYPOTHESES,
+  hypotheses: [...GIZA_HYPOTHESES, osirisLayer(OSIRIS_CENTRE)],
   pyramidField: gizaField(),
   scale: GIZA_WALK_SCALE,
   terrainId: "giza",

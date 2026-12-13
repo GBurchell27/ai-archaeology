@@ -18,3 +18,8 @@ const NO_VIEWPOINTS: readonly PhotoViewpoint[] = [];
 export function photoViewpoints(siteId: string): readonly PhotoViewpoint[] {
   return SITE_VIEWPOINTS[siteId] ?? NO_VIEWPOINTS;
 }
+
+/** The Sphinx can be circled in flight. Its ground-level rings would hide the whole scene overhead. */
+export function fadeViewpoints(siteId: string): readonly PhotoViewpoint[] {
+  return siteId === "Q12508" ? NO_VIEWPOINTS : photoViewpoints(siteId);
+}

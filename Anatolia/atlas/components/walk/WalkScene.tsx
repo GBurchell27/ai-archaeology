@@ -5,7 +5,7 @@ import { Canvas } from "@react-three/fiber";
 import { Suspense, useCallback, useMemo, useState, type RefObject } from "react";
 import type { PlacedLandmark } from "@/lib/walk/landmarks";
 import type { PhotoViewpoint } from "@/lib/walk/photoViewpoints";
-import { moveLimits, type MoveMode } from "@/lib/walk/walkMovement";
+import { photoMoveLimits, type MoveMode } from "@/lib/walk/walkMovement";
 import type { WalkSite } from "@/lib/walk/walkSites";
 import { LandmarkMarkers } from "./LandmarkMarkers";
 import { LandmarkWatcher } from "./LandmarkWatcher";
@@ -48,13 +48,12 @@ function useAdaptivePixelRatio(): [number, (monitor: PerformanceMonitorApi) => v
 
 /** The splat of one site with a walker inside it. Default export so the view can load it lazily. */
 export default function WalkScene({ site, mode, landmarks, onNearestLandmark, onLockChange, onLiftOff, onSplatShown, splatSrc, viewpoints, walker }: WalkSceneProps) {
-  const limits = useMemo(() => moveLimits(site.eyeHeightM, site.walkRadiusM), [site.eyeHeightM, site.walkRadiusM]);
+  const limits = useMemo(() => photoMoveLimits(site), [site]);
   const [pixelRatio, followFrameRate] = useAdaptivePixelRatio();
   return (
     // The explicit rotation stops the canvas aiming a new camera at the origin, which is the walker's own feet.
     <Canvas camera={{ position: [0, site.eyeHeightM, 0], rotation: [0, 0, 0], fov: 70, near: 0.05, far: 500 }} dpr={[1, pixelRatio]}>
       <PerformanceMonitor onChange={followFrameRate} flipflops={MOST_PIXEL_RATIO_STEPS} />
-      <SplatBackdrop />
       <Suspense fallback={null}>
         <SiteSplat site={site} src={splatSrc} />
         {/* Inside the boundary, so it starts counting frames only once the splat has loaded. */}
@@ -63,7 +62,8 @@ export default function WalkScene({ site, mode, landmarks, onNearestLandmark, on
       <LandmarkMarkers landmarks={landmarks} showNames={mode === "fly"} />
       <ViewpointMarkers viewpoints={viewpoints} />
       <LandmarkWatcher landmarks={landmarks} onNearest={onNearestLandmark} />
-      <WalkControls mode={mode} limits={limits} onLockChange={onLockChange} onLiftOff={onLiftOff} walker={walker} />
+      <WalkControls mode={mode} limits={limits} lookFactor={site.photoControls?.lookFactor} onLockChange={onLockChange} onLiftOff={onLiftOff} walker={walker} />
+      <SplatBackdrop />
     </Canvas>
   );
 }

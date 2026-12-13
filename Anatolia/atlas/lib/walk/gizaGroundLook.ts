@@ -8,7 +8,7 @@ import type { GizaTerrainRecord } from "./gizaTerrain";
 /**
  * [EST] the grain drawn on the ground near the walker is at full strength out to `fullToM` from the eye and gone by
  * `goneByM`. The lowest a flyer may go above the plateau is far below that, but from the fly ceiling every piece of
- * ground is further than `goneByM`, so the satellite picture is seen as it is.
+ * ground is further than `goneByM`, so only the broader patterns and filtered gravel remain.
  */
 export const GROUND_GRAIN_REACH = { fullToM: 40, goneByM: 260 } as const;
 

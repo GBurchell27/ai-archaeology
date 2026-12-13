@@ -1,6 +1,7 @@
 /** Pure movement maths for the walk view: walking on the ground and flying inside a dome. y is up, metres. */
 
 import type { MoveIntent } from "./walkKeys";
+import type { WalkSite } from "./walkSites";
 
 export type Vec3 = readonly [x: number, y: number, z: number];
 export type MoveMode = "walk" | "fly";
@@ -67,6 +68,12 @@ export function moveLimits(
     groundHeightM,
     walkerStep,
   };
+}
+
+/** Large photographic scenes can use faster travel without raising the flight ceiling. */
+export function photoMoveLimits(site: WalkSite): MoveLimits {
+  const limits = moveLimits(site.eyeHeightM, site.walkRadiusM);
+  return { ...limits, speedFactor: site.photoControls?.speedFactor ?? limits.speedFactor };
 }
 
 /** Where the walker's eyes are when standing at the start, which is the origin. */
@@ -138,13 +145,13 @@ const STILL_RAD_PER_S = 1e-4;
  * any frame rate, and come to rest at exactly zero so a still view is left alone. A tilt the mouse took past the
  * steepest the keys allow is kept, not pulled back.
  */
-export function lookStep(from: LookState, intent: MoveIntent, seconds: number): LookState {
+export function lookStep(from: LookState, intent: MoveIntent, seconds: number, lookFactor = 1): LookState {
   const eased = (rate: number, wished: number) => {
     const next = easeToward(rate, wished, seconds, VELOCITY_RESPONSE_S);
     return wished === 0 && Math.abs(next) < STILL_RAD_PER_S ? 0 : next;
   };
-  const yawRadPerS = eased(from.yawRadPerS, -intent.turn * TURN_RAD_PER_S);
-  const pitchRadPerS = eased(from.pitchRadPerS, intent.tilt * TILT_RAD_PER_S);
+  const yawRadPerS = eased(from.yawRadPerS, -intent.turn * TURN_RAD_PER_S * lookFactor);
+  const pitchRadPerS = eased(from.pitchRadPerS, intent.tilt * TILT_RAD_PER_S * lookFactor);
   const [lowest, steepest] = [Math.min(from.pitchRad, -STEEPEST_PITCH_RAD), Math.max(from.pitchRad, STEEPEST_PITCH_RAD)];
   const pitchRad = Math.min(steepest, Math.max(lowest, from.pitchRad + pitchRadPerS * seconds));
   return { yawRad: from.yawRad + yawRadPerS * seconds, pitchRad, yawRadPerS, pitchRadPerS };

@@ -6,11 +6,14 @@ import { SceneErrorBoundary } from "@/components/scene/SceneErrorBoundary";
 import type { SceneFailureAction } from "@/components/scene/SceneFailureNotice";
 import { sceneFailureKind, sceneFailureText, type SceneLoadFailure } from "@/lib/scene/sceneFailure";
 import { walkReturn } from "@/lib/globe/walkHandoff";
+import { gizaPyramids } from "@/lib/walk/gizaModel";
+import { gizaSurroundings } from "@/lib/walk/gizaSurroundings";
+import { sphinxFloorLevelM, sphinxViewpoint } from "@/lib/walk/gizaSphinx";
 import type { WalkModel } from "@/lib/walk/enclosureModel";
 import { toggledLayers, type HypothesisLayer, type HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
 import type { PlacedLandmark } from "@/lib/walk/landmarks";
 import { MODE_KEY, RESET_KEY } from "@/lib/walk/walkKeys";
-import type { PhotoViewpoint } from "@/lib/walk/photoViewpoints";
+import { standingViewpoint, type PhotoViewpoint } from "@/lib/walk/photoViewpoints";
 import { placedLandmarks } from "@/lib/walk/walkLandmarks";
 import { findWalkModel } from "@/lib/walk/walkModels";
 import type { MoveMode } from "@/lib/walk/walkMovement";
@@ -50,14 +53,14 @@ function useMoveMode(): [MoveMode, () => void, () => void] {
 }
 
 /** True from the first movement key or take-off onward: the visitor no longer needs the full entry prompt. */
-function useHasSetOff(mode: MoveMode): boolean {
+function useHasSetOff(mode: MoveMode): [boolean, () => void] {
   const [hasSetOff, setHasSetOff] = useState(false);
   const setOff = useCallback(() => setHasSetOff(true), []);
   useMoveKeyPress(setOff);
   useEffect(() => {
     if (mode === "fly") setOff();
   }, [mode, setOff]);
-  return hasSetOff;
+  return [hasSetOff, setOff];
 }
 
 /** Which conjectural layers are on. They start off, and a model without the layer never shows it. */
@@ -116,6 +119,13 @@ function WalkStage({ site, model, hypotheses, viewpoints, splatSrc, walker, onSh
   );
 }
 
+/** [EST] Both views are camera choices. The flyover starts above the local ground. */
+function showGiza(walker: WalkerHandle, aerial: boolean) {
+  if (aerial) return walker.standAt({ standAt: [760, 88], lookAt: [-95, -90, -200] }, 167);
+  const { sphinx } = gizaSurroundings(gizaPyramids());
+  walker.standAt(sphinxViewpoint(sphinx, sphinxFloorLevelM(sphinx, walker.groundAt)));
+}
+
 type WalkViewProps = {
   site: WalkSite;
   /** Which reconstruction to open on, when the site has both. The model otherwise. */
@@ -141,13 +151,13 @@ export function WalkView({ site, initialSource, onSourceChange, onExit }: WalkVi
   const state: WalkState = model ? "ready" : photographs.state;
   const failure = walkFailure({ site, hasModel, showingModel: Boolean(model), loadFailure: photographs.failure, sceneError, onExit, onRetry: retryScene, onShowModel: () => chooseSource("model") });
   const [mode, toggleMode, liftOff] = useMoveMode();
-  const hasSetOff = useHasSetOff(mode);
+  const [hasSetOff, setOff] = useHasSetOff(mode);
   const [locked, setLocked] = useState(false);
   const [hypotheses, toggleHypothesis] = useHypotheses(model);
   const [walker, showLayer] = useShowLayer(hypotheses, toggleHypothesis);
   const [landmarks, nearLandmark, setNearLandmarkId] = useLandmarks(site.id, model);
   const viewpoints = useMemo(() => (model ? [] : photoViewpoints(site.id)), [model, site.id]);
-  const [viewpoint, stepViewpoint] = useViewpointSteps(viewpoints, site.eyeHeightM, walker);
+  const [viewpoint, stepViewpoint, clearViewpoint] = useViewpointSteps(viewpoints, site.eyeHeightM, walker);
   // Remembering which source was shown makes a switch count as not shown yet, with nothing to reset.
   const [shownSource, setShownSource] = useState<WalkSource | null>(null);
   const markShown = useCallback(() => setShownSource(source), [source]);
@@ -162,7 +172,18 @@ export function WalkView({ site, initialSource, onSourceChange, onExit }: WalkVi
       <WalkChrome
         site={site} hasModel={hasModel} model={model} source={source} state={failure ? "unavailable" : state} shown={shown} locked={locked} mode={mode} hasSetOff={hasSetOff}
         landmarkCount={landmarks.length} nearLandmark={nearLandmark} hypotheses={hypotheses} viewpointCount={viewpoints.length} viewpoint={viewpoint} failure={failure}
-        onExit={onExit} onChooseSource={chooseSource} onToggleMode={toggleMode} onToggleHypothesis={toggleHypothesis} onShowLayer={showLayer} onStepViewpoint={stepViewpoint}
+        onAngle={(angle) => {
+          setOff();
+          liftOff();
+          clearViewpoint();
+          walker.current?.standAt(standingViewpoint(angle, angle.positionM[1]), angle.positionM[1] - site.eyeHeightM);
+        }}
+        onGizaView={(aerial) => {
+          setOff();
+          if (aerial !== (mode === "fly")) toggleMode();
+          if (walker.current) showGiza(walker.current, aerial);
+        }}
+        onExit={onExit} onChooseSource={chooseSource} onToggleMode={toggleMode} onToggleHypothesis={toggleHypothesis} onShowLayer={(layer) => { setOff(); showLayer(layer); }} onStepViewpoint={stepViewpoint}
       />
     </div>
   );

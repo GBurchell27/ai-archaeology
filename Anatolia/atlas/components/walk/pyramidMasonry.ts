@@ -14,9 +14,9 @@ const MASONRY = {
   blockLengthInCourses: 1.7,
   /** [EST] The dark line between two drawn blocks, in metres, and how dark it is. */
   jointM: 0.04,
-  jointDarkening: 0.38,
+  jointDarkening: 0.59,
   /** [EST] How much the tone differs from block to block, the share of blocks drawn darker as if set back, and by how much. */
-  blockToneRange: 0.3,
+  blockToneRange: 0.49,
   setBackShare: 0.16,
   setBackDarkening: 0.2,
   /** [EST] How far each drawn block's face is turned from its neighbours' in the light. */
@@ -25,10 +25,10 @@ const MASONRY = {
   dustColour: "#d9c9a4",
   dustShare: 0.3,
   /** [EST] Less of the sky reaches the inner corner of a step: how much darker it is there. */
-  stepCornerDarkening: 0.22,
+  stepCornerDarkening: 0.41,
   /** [EST] The lowest courses are a little darker, fading out at this height above the foot. */
-  footDarkening: 0.12,
-  footReachM: 7,
+  footDarkening: 0.29,
+  footReachM: 12,
 } as const;
 
 /** The mean of the tones `coreCourses` gives its courses (0.9 to 1.04), which a far face takes in place of each. */
@@ -87,8 +87,10 @@ const FACE_WEATHERING = /* glsl */ `
   float mottling = stoneNoise(stoneMetres / 6.0 + 71.0) - 0.5;
   // Runs of courses differ in tone: long level bands.
   float bands = (stoneNoise(stoneMetres * vec3(0.02, 0.22, 0.02) + 9.0) - 0.5) * shownAt(4.5, masonryPixelM);
-  float masonryTone = 1.0 + 0.3 * stains + 0.2 * mottling + 0.26 * bands
-    + 0.12 * masonryGrain(2.3, masonryPixelM) + 0.12 * masonryGrain(0.31, masonryPixelM) + 0.1 * masonryGrain(0.045, masonryPixelM);
+  // [EST] Keep broken horizontal runs legible after individual blocks merge in the distance.
+  float runs = stoneNoise(stoneMetres * vec3(0.15, 0.56, 0.15)) - 0.5;
+  float masonryTone = 1.0 + 0.38 * runs * coursesMerged * shownAt(3.2, masonryPixelM) + 0.37 * stains + 0.32 * mottling + 0.39 * bands
+    + 0.28 * masonryGrain(2.3, masonryPixelM) + 0.26 * masonryGrain(0.31, masonryPixelM) + 0.2 * masonryGrain(0.045, masonryPixelM);
 `;
 
 const blockTone = ({ faceSlopeRad }: CourseMasonry) => /* glsl */ `

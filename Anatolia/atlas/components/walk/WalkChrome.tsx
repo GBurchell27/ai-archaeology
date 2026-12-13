@@ -6,6 +6,8 @@ import type { WalkModel } from "@/lib/walk/enclosureModel";
 import { conjecturalLayers, type HypothesisLayer, type HypothesisLayerId } from "@/lib/walk/hypothesisLayers";
 import type { PlacedLandmark } from "@/lib/walk/landmarks";
 import type { MoveMode } from "@/lib/walk/walkMovement";
+import type { PhotoViewpoint } from "@/lib/walk/photoViewpoints";
+import { SPHINX_ANGLES } from "@/lib/walk/sphinxAngles";
 import type { WalkSite } from "@/lib/walk/walkSites";
 import { ViewShareButton } from "@/components/share/ViewShareButton";
 import { HypothesisPanel } from "./HypothesisPanel";
@@ -13,7 +15,7 @@ import { LandmarkCard } from "./LandmarkCard";
 import { ViewpointStepper } from "./ViewpointStepper";
 import { SourceFootnote } from "./WalkFootnote";
 import { LookPrompt, ModeButton } from "./WalkHud";
-import { WalkKeyLegend } from "./WalkKeyLegend";
+import { WALK_PANEL_GROUP, WalkKeyLegend } from "./WalkKeyLegend";
 import { WalkSettings } from "./WalkSettings";
 import { SceneFailureNotice, type SceneFailureAction } from "@/components/scene/SceneFailureNotice";
 import type { SceneFailureKind } from "@/lib/scene/sceneFailure";
@@ -107,6 +109,8 @@ export type WalkChromeProps = {
   onExit?: () => void;
   onChooseSource: (source: WalkSource) => void;
   onToggleMode: () => void;
+  onGizaView: (aerial: boolean) => void;
+  onAngle: (angle: PhotoViewpoint) => void;
   onToggleHypothesis: (layerId: HypothesisLayerId) => void;
   onShowLayer: (layer: HypothesisLayer) => void;
   onStepViewpoint: (step: 1 | -1) => void;
@@ -124,6 +128,12 @@ export function WalkChrome({ site, hasModel, model, source, state, shown, locked
         <div className={styles.tools}>
           <ExitControl site={site} onExit={actions.onExit} />
           <ViewShareButton className={styles.exit} />
+          {model?.terrainId === "giza" && shown && open && !locked ? (
+            <>
+              <button type="button" className={styles.exit} onClick={() => actions.onGizaView(false)}>Sphinx</button>
+              <button type="button" className={styles.exit} onClick={() => actions.onGizaView(true)}>Fly over Giza</button>
+            </>
+          ) : null}
         </div>
         <h1 className={styles.name}>{site.name}</h1>
         <StatusNote state={state} shown={shown} />
@@ -153,11 +163,13 @@ type WalkColumnProps = {
   hypotheses: readonly HypothesisLayerId[];
   viewpointCount: number;
   viewpoint: number | null;
-  actions: Pick<WalkChromeProps, "onChooseSource" | "onToggleMode" | "onToggleHypothesis" | "onShowLayer" | "onStepViewpoint">;
+  actions: Pick<WalkChromeProps, "onChooseSource" | "onToggleMode" | "onToggleHypothesis" | "onShowLayer" | "onStepViewpoint" | "onGizaView" | "onAngle">;
 };
 
 /** The right-hand column. Hidden while a failure card is up, so the card is not covered on a narrow screen. */
 function WalkColumn({ siteId, hasModel, model, source, open, locked, mode, nearLandmark, hypotheses, viewpointCount, viewpoint, actions }: WalkColumnProps) {
+  const sphinx = siteId === "Q12508" && source === "photographs";
+  const hint = sphinx ? "The pale rings mark camera positions. Use Sphinx angles to fly around the reconstruction. Press R to return to the start." : PHOTOGRAPHS_HINT;
   return (
     <div className={styles.side}>
       <div className={styles.controls}>
@@ -166,7 +178,8 @@ function WalkColumn({ siteId, hasModel, model, source, open, locked, mode, nearL
         {open && viewpointCount > 0 ? <ViewpointStepper count={viewpointCount} current={viewpoint} locked={locked} onStep={actions.onStepViewpoint} /> : null}
       </div>
       <div className={styles.panels}>
-        {open ? <WalkKeyLegend locked={locked} hint={model ? undefined : PHOTOGRAPHS_HINT} /> : null}
+        {open && sphinx ? <SphinxAngles locked={locked} onAngle={actions.onAngle} /> : null}
+        {open ? <WalkKeyLegend locked={locked} hint={model ? undefined : hint} /> : null}
         {model && model.hypotheses.length > 0 ? (
           <HypothesisPanel layers={model.hypotheses} active={hypotheses} locked={locked} onToggle={actions.onToggleHypothesis} onShow={actions.onShowLayer} />
         ) : null}
@@ -177,5 +190,27 @@ function WalkColumn({ siteId, hasModel, model, source, open, locked, mode, nearL
       </div>
       <LandmarkCard siteId={siteId} placed={open ? nearLandmark : null} />
     </div>
+  );
+}
+
+function SphinxAngles({ locked, onAngle }: Pick<WalkChromeProps, "locked" | "onAngle">) {
+  const panel = useRef<HTMLDetailsElement>(null);
+  const choose = (angle: PhotoViewpoint) => {
+    if (panel.current) {
+      panel.current.open = false;
+      panel.current.querySelector("summary")?.focus({ preventScroll: true });
+    }
+    onAngle(angle);
+  };
+  return (
+    <details ref={panel} className={styles.disclosure} name={WALK_PANEL_GROUP} data-locked={locked}>
+      <summary>Sphinx angles</summary>
+      <p>Fly to a view of the same reconstruction. Detail can smear or disappear far from the pale rings.</p>
+      <div className={styles.angles}>
+        {SPHINX_ANGLES.map((angle) => (
+          <button key={angle.label} type="button" className={styles.exit} onClick={() => choose(angle)}>{angle.label}</button>
+        ))}
+      </div>
+    </details>
   );
 }

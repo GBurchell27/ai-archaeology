@@ -8,6 +8,7 @@
 
 import { BASALT_PAVEMENT_ID, GIZA_PAVEMENT_SOURCES } from "./gizaBasaltPavement";
 import { GIZA_BOAT_PIT_SOURCES } from "./gizaBoatPits";
+import { ROUTE_CARDS } from "./gizaCausewaySites";
 import { GIZA_INTERIOR_LANDMARKS } from "./gizaInteriorLandmarks";
 import { GIZA_SOURCES } from "./gizaLayout";
 import { GIZA_QUEENS_SOURCES } from "./gizaQueensPyramids";
@@ -138,4 +139,4 @@ const LANDMARKS: readonly Landmark[] = [
 ];
 
 /** The cards above, those of the rooms inside the Great Pyramid, and those around the pyramids (share-alike source, own file). */
-export const GIZA_LANDMARKS: SiteLandmarks = { landmarks: [...LANDMARKS, ...GIZA_INTERIOR_LANDMARKS, ...GIZA_SURROUND_LANDMARKS], photographsPositionsM: {} };
+export const GIZA_LANDMARKS: SiteLandmarks = { landmarks: [...LANDMARKS, ...ROUTE_CARDS, ...GIZA_INTERIOR_LANDMARKS, ...GIZA_SURROUND_LANDMARKS], photographsPositionsM: {} };

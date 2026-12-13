@@ -159,7 +159,7 @@ export function placeBoatPits(khufu: EastSide): BoatPit[] {
 
 export const pitLengthM = ({ axis: [from, to] }: Pick<GroundStrip, "axis">) => Math.hypot(to[0] - from[0], to[1] - from[1]);
 
-const pitMiddle = ({ axis: [from, to] }: Pick<GroundStrip, "axis">): PlanPoint => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+export const pitMiddle = ({ axis: [from, to] }: Pick<GroundStrip, "axis">): PlanPoint => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
 
 /** The outline cut across every `stepM` or less from one end to the other: the two edges at each cut. */
 export function pitCrossSections(pit: GroundStrip, stepM: number): [PlanPoint, PlanPoint][] {

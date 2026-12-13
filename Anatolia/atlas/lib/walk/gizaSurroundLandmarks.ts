@@ -25,8 +25,8 @@ export const GIZA_SURROUND_LANDMARKS: readonly Landmark[] = [
     description:
       "A lion's body with a king's head, carved from the living rock and facing east; Lehner, who surveyed it between 1979 and 1983, concludes that it was made under Khafre, the builder of the Second Pyramid. " +
       "He gives it as 72.55 m long from the paw tips to the tail, about 20.22 m high from its floor to what is left of the cobra on the brow, and 19.10 m across the haunches; the head is 10.30 m wide with its headdress and 5.88 m high from the chin. " +
-      "It sits in a hollow quarried round it, which the 15 m ground of this walk does not show, so its western end is sunk in ground that was in fact cut away. " +
-      "The ten boxes are those sizes and no more: no face is drawn, where the head stands along the body and the heights of the elbows, haunches and rump are estimates, and its place is read off Lehner's plans to about 10 m.",
+      "The 15 m ground grid misses the quarried hollow, so the model levels the floor beneath the statue and omits the quarry walls. " +
+      "The facial relief, body contours and position of the head are estimates, and the placement from Lehner’s plans is good to about 10 m.",
     source: GIZA_SPHINX_SOURCES.lehnerSphinx,
   },
   {
@@ -62,7 +62,7 @@ export const GIZA_SURROUND_LANDMARKS: readonly Landmark[] = [
       "The rock-cut foundation of the way that led from the valley temple up to the temple before the Second Pyramid. " +
       "Nell and Ruggles surveyed its edges: 495 m long, a mean of 8.29 m wide, and climbing at 13°26′ north of due west by its better-kept northern edge; Lehner prints 13°41′, and Petrie, who saw it soon after it was found, calls it about 15 ft wide and over a quarter of a mile long. " +
       "Its last 100 m form the south side of the hollow the Sphinx sits in. " +
-      "The strip on the ground starts where Lehner's plan has it meet the valley temple and runs straight for 495 m at Nell and Ruggles's bearing, so its upper end may be 15 m out; the temple it reached is not drawn, because no source read gives its size.",
+      "The strip on the ground starts where Lehner's plan has it meet the valley temple and runs straight for 495 m at Nell and Ruggles's bearing, so its upper end may be 15 m out near the mortuary temple.",
     source: GIZA_PRECINCT_SOURCES.nellRuggles,
   },
   {

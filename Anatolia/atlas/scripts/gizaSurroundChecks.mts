@@ -21,6 +21,8 @@ register(`data:text/javascript,${encodeURIComponent(`
     return next(bare ? specifier + ".ts" : specifier, context);
   }
 `)}`);
+const { sphinxSurface } = await import("../lib/walk/gizaSphinxSurface.ts");
+const { withSphinxFloor } = await import("../lib/walk/gizaSphinxFloor.ts");
 const { pitCrossSections, pitLengthM, pitOutline } = await import("../lib/walk/gizaBoatPits.ts");
 const { GIZA_MODEL, gizaPyramids } = await import("../lib/walk/gizaModel.ts");
 const { GIZA_SOUTHERN_QUEENS, REISNER_GAP_A_TO_B_M } = await import("../lib/walk/gizaSouthernQueens.ts");
@@ -95,7 +97,7 @@ function sphinxFigureChecks(): Outcome[] {
   const ends = SPHINX_PARTS.flatMap((candidate) => candidate.fromPawTipsM);
   const chinM = printed.height - printed.headHeight;
   return [
-    ["the Sphinx is ten boxes, 72.55 m from the paw tips to the tail and 20.22 m high, as Lehner prints", SPHINX_PARTS.length === 10 && near(Math.min(...ends), 0) && near(Math.max(...ends), 72.55) && near(Math.max(...SPHINX_PARTS.map((candidate) => candidate.topM)), 20.22)],
+    ["the Sphinx has ten reference boxes, 72.55 m from the paw tips to the tail and 20.22 m high, as Lehner prints", SPHINX_PARTS.length === 10 && near(Math.min(...ends), 0) && near(Math.max(...ends), 72.55) && near(Math.max(...SPHINX_PARTS.map((candidate) => candidate.topM)), 20.22)],
     ["widest across the haunches, 19.10 m; 18.50 m across the elbows, 12.70 m across the chest, 10 m at the waist", near(Math.max(...SPHINX_PARTS.map((candidate) => candidate.widthM)), 19.1) && part("haunches").widthM === 19.1 && part("elbows").widthM === 18.5 && part("chest").widthM === 12.7 && part("trunk").widthM === 10],
     ["the back is 12.38 m high and ends 28.85 m behind the head; the body runs 55 m from chest to tail", near(part("trunk").topM, 12.38) && near(part("trunk").fromPawTipsM[1] - part("headdress").fromPawTipsM[1], 28.85) && near(72.55 - part("chest").fromPawTipsM[0], 55)],
     ["the chest begins between the printed ends of the paws and the 18 m to its bare rock", part("chest").fromPawTipsM[0] > printed.southPaw.length && part("chest").fromPawTipsM[0] < 18],
@@ -123,7 +125,7 @@ function sphinxPlaceChecks(terrain: GizaTerrain): Outcome[] {
     ["it lies due east and west, the head toward the east", blocks.every((block) => block.yawRad === 0) && blocks[8].centre[0] > blocks[4].centre[0] && blocks[6].centre[0] < blocks[4].centre[0]],
     ["every corner is inside the walk radius and clear of every pyramid", corners.every((corner) => insideWalk(corner) && outsideFootprints(corner))],
     ["it stands on the lowest ground under it, so no box hangs in the air", sunkM.every((sunk) => sunk > -1e-6) && blocks.every((block) => block.centre[1] - block.size[1] / 2 >= floorM - 1e-9)],
-    ["the hollow is not in the ground: the slope buries the western end by 4 to 9 m, less than the back's 12.38 m", Math.max(...sunkM) > 4 && Math.max(...sunkM) < 9],
+    ["in the unmodified grid the slope would bury the western end by 4 to 9 m, less than the back's 12.38 m", Math.max(...sunkM) > 4 && Math.max(...sunkM) < 9],
     ["its floor is 35 to 45 m below the Great Pyramid's base, as the plateau falls to the east", near(terrain.baseOffsetM.khufu - floorM, 40, 5)],
   ];
 }
@@ -222,11 +224,11 @@ function cardChecks(terrain: GizaTerrain): Outcome[] {
   return [
     ["seven cards, each with a source on the web, a place, and two to four sentences", GIZA_SURROUND_LANDMARKS.length === 7 && placed.length === 7 && GIZA_SURROUND_LANDMARKS.every((landmark) => landmark.source.url.startsWith("https://") && landmark.source.label.length > 10 && landmark.placeId === landmark.id && [2, 3, 4].includes(sentences(landmark.description)))],
     ["every card that rests on Lehner names the share-alike licence, and the note says what is approximate", GIZA_SURROUND_LANDMARKS.filter((landmark) => landmark.source.label.includes("Lehner")).length === 3 && GIZA_SURROUND_LANDMARKS.filter((landmark) => landmark.source.label.includes("Lehner")).every((landmark) => landmark.source.label.includes("CC BY-SA 4.0") && landmark.source.licenceUrl === SPHINX_LICENCE_URL) && GIZA_SURROUND_SOURCES.length === 5 && GIZA_SURROUND_NOTE.includes("approximate")],
-    ["the Sphinx's card gives its printed sizes and says what is estimated and what is not drawn", sphinxCard !== undefined && ["72.55 m", "20.22 m", "19.10 m", "no face is drawn", "estimates", "hollow"].every((words) => sphinxCard.description.includes(words))],
+    ["the Sphinx's card gives its printed sizes and says what is estimated and what is omitted", sphinxCard !== undefined && ["72.55 m", "20.22 m", "19.10 m", "facial relief", "estimates", "hollow"].every((words) => sphinxCard.description.includes(words))],
     ["standing beside the Sphinx shows its card; a flyer just over its head still gets it; one 300 m up does not", cardAt(beside) === SPHINX_ID && cardAt(sphinxPlanPoint(all.sphinx, 26), 40) === SPHINX_ID && cardAt(beside, 300) === null],
     ["no card of these shows at the walker's start", cardAt([0, 0]) === null],
     ["the place to see the Sphinx from is on the committed ground, inside the walk radius and outside every outline and pyramid", near(eye[1], ground(stand[0], stand[1]) + EYE_M) && insideWalk(stand) && outsideFootprints(stand) && all.outlines.every(({ strip }) => !insideOutline(pitOutline(strip), stand))],
-    ["from there the head is 60 to 100 m off to the south-west, and the walker looks at it between the chin and the brow", lookAt[0] < stand[0] && lookAt[2] > stand[1] && apart(stand, [lookAt[0], lookAt[2]]) > 60 && apart(stand, [lookAt[0], lookAt[2]]) < 100 && lookAt[1] - floorM > 12.38 && lookAt[1] - floorM < 20.22],
+    ["from there the head is 30 to 40 m off to the south-west, and the view centres on the shoulders", lookAt[0] < stand[0] && lookAt[2] > stand[1] && apart(stand, [lookAt[0], lookAt[2]]) > 30 && apart(stand, [lookAt[0], lookAt[2]]) < 40 && lookAt[1] - floorM > 9 && lookAt[1] - floorM < 12.38],
   ];
 }
 
@@ -250,10 +252,35 @@ function obstacleChecks(terrain: GizaTerrain): Outcome[] {
   ];
 }
 
+function surfaceChecks(original: GizaTerrain, level: GizaTerrain): Outcome[] {
+  const { positions, triangles, colours } = sphinxSurface();
+  const axis = (k: number) => positions.filter((_, i) => i % 3 === k);
+  const x = axis(0), y = axis(1), z = axis(2);
+  const floor = sphinxFloorLevelM(all.sphinx, (a, b) => heightAt(original, a, b));
+  const [east, south] = all.sphinx.pawTips;
+  return [
+    ["the visible statue spans the published length and height", near(Math.min(...x), -72.55) && near(Math.max(...x), 0) && near(Math.min(...y), 0) && near(Math.max(...y), 20.22)],
+    ...[-1, 1].map((side): Outcome => {
+      const paw = side > 0 ? SPHINX_PRINTED_M.southPaw : SPHINX_PRINTED_M.northPaw;
+      const front = side > 0 ? 0 : SPHINX_PRINTED_M.northPaw.shortOfSouthPaw;
+      const toes = x.flatMap((v, i) => v > -3 && z[i] * side > 0 ? [i] : []);
+      const edges = toes.map(i => z[i] * side);
+      return [`paw on side ${side} retains its reach, width, toe height and clear gap`,
+        near(Math.max(...toes.map(i => x[i])), -front) && near(Math.min(...edges), SPHINX_PRINTED_M.betweenPaws / 2)
+        && near(Math.max(...edges) - Math.min(...edges), paw.width) && near(Math.max(...toes.map(i => y[i])), paw.heightAtToes, 0.02)];
+    }),
+    ["the statue lies within the haunch width", z.every(v => Math.abs(v) <= 19.1 / 2)],
+    ["the surface has finite shaded vertices and valid indices", positions.every(Number.isFinite) && colours.length === positions.length && colours.every(Number.isFinite) && triangles.length % 3 === 0 && triangles.every(i => Number.isInteger(i) && i >= 0 && i < x.length)],
+    ["the displayed ground supports both ends of the Sphinx", x.every((v, i) => y[i] > 0 || near(heightAt(level, east + v, south + z[i]), floor, 0.001))],
+    ["levelling leaves the start and original grid alone", near(heightAt(level, 0, 0), heightAt(original, 0, 0)) && heightAt(original, east - 70, south) > floor + 4],
+  ];
+}
+
 /** Every check of this file, as a label and whether it passed. */
 export function gizaSurroundChecks(): Outcome[] {
-  const terrain = committedTerrain();
-  return [...sphinxFigureChecks(), ...sphinxPlaceChecks(terrain), ...templeChecks(), ...causewayChecks(), ...outlinePlaceChecks(terrain), ...queenFigureChecks(), ...queenPlaceChecks(terrain), ...cardChecks(terrain), ...obstacleChecks(terrain)];
+  const original = committedTerrain();
+  const terrain = withSphinxFloor(original, all.sphinx);
+  return [...surfaceChecks(original, terrain), ...sphinxFigureChecks(), ...sphinxPlaceChecks(original), ...templeChecks(), ...causewayChecks(), ...outlinePlaceChecks(terrain), ...queenFigureChecks(), ...queenPlaceChecks(terrain), ...cardChecks(terrain), ...obstacleChecks(terrain)];
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

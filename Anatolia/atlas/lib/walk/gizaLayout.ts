@@ -34,7 +34,7 @@
  * `gizaBasaltPavement.ts`. The Sphinx, its temple, the Second Pyramid's valley temple and
  * causeway and the three small pyramids south of the Third are in `gizaSurroundings.ts` (share-alike source, own files);
  * the inside of each main pyramid is in `gizaKhufuInterior.ts`, `gizaKhafreInterior.ts` and `gizaMenkaureInterior.ts`. Left out, because no source that was read gives both a
- * size and a position: the upper temples, the other causeways, the satellite pyramids of the First and Second, and the
+ * size and a position: the First and Third upper temples, the other causeways, the satellite pyramids of the First and Second, and the
  * tombs.
  *
  * The three small pyramids south of the Third. No source read prints their distance from its base, so
@@ -236,6 +236,6 @@ export const GIZA_MODEL_NOTE =
   "slopes give, placed to within about ten metres. The three trenches cut in the rock east of the Great Pyramid, the boat pits, are dark outlines on the " +
   "ground between the ends Petrie measured, with straight sides that are this model's own: they are not dug into the ground. " +
   "Between the two long ones a grey shape marks the rock-cut bed of the basalt pavement as far as Petrie traced it; the temple it floored is not drawn. " +
-  "The upper temples, the causeways of the first and third pyramids, the satellite pyramids and " +
-  "the tombs are left out for want of a source that gives their size and place. The sky " +
-  "is a generic clear afternoon with haze, not the sky of any date, and the grain of the sand near you is drawn, not photographed. You move five times faster here than a walker does.";
+  "The upper temples of the first and third pyramids, the causeways of the first and third pyramids, the satellite pyramids and " +
+  "other tombs are left out for want of a source that gives their size and place. The sky " +
+  "is a generic clear afternoon with haze, not the sky of any date, and the sand, gravel and surface shading are illustrative at every distance. You move five times faster here than a walker does.";

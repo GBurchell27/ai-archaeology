@@ -27,11 +27,12 @@ const LONGEST_FRAME_S = 0.1;
 const AT_REST: Vec3 = [0, 0, 0];
 
 /** What the chrome can ask of the walker from outside the canvas. */
-export type WalkerHandle = { standAt: (viewpoint: LayerViewpoint) => void };
+export type WalkerHandle = { groundAt: MoveLimits["groundHeightM"]; standAt: (viewpoint: LayerViewpoint, liftM?: number) => void };
 
 type WalkControlsProps = {
   mode: MoveMode;
   limits: MoveLimits;
+  lookFactor?: number;
   onLockChange: (locked: boolean) => void;
   /** A walker scrolled down: the view should switch to flying. */
   onLiftOff: () => void;
@@ -74,23 +75,26 @@ function useWalkerPlacing(limits: MoveLimits, velocity: RefObject<Vec3>, walker?
     velocity.current = AT_REST;
   });
   useImperativeHandle(walker, () => ({
-    standAt({ standAt: [x, z], lookAt }) {
+    groundAt: limits.groundHeightM,
+    standAt({ standAt: [x, z], lookAt, relativeToGround }, liftM = 0) {
       camera.position.set(...standingAt(limits, x, z));
-      camera.lookAt(...lookAt);
+      camera.position.y += liftM;
+      const [east, height, south] = lookAt;
+      camera.lookAt(east, height + (relativeToGround ? limits.groundHeightM(east, south) : 0), south);
       velocity.current = AT_REST;
     },
   }), [camera, limits, velocity]);
 }
 
 /** Turns the view by the keys, so a visitor without a mouse can look around. Pointer lock is not needed for it. */
-function useKeyLook(pressedCodes: RefObject<ReadonlySet<string>>) {
+function useKeyLook(pressedCodes: RefObject<ReadonlySet<string>>, lookFactor: number) {
   const camera = useThree((state) => state.camera);
   // The order pointer lock turns the camera in: about the upright axis first, then up or down.
   const view = useMemo(() => new Euler(0, 0, 0, "YXZ"), []);
   const rates = useRef({ yawRadPerS: 0, pitchRadPerS: 0 });
   useFrame((_, delta) => {
     view.setFromQuaternion(camera.quaternion);
-    const turned = lookStep({ yawRad: view.y, pitchRad: view.x, ...rates.current }, intentFromKeys(pressedCodes.current), Math.min(delta, LONGEST_FRAME_S));
+    const turned = lookStep({ yawRad: view.y, pitchRad: view.x, ...rates.current }, intentFromKeys(pressedCodes.current), Math.min(delta, LONGEST_FRAME_S), lookFactor);
     rates.current = { yawRadPerS: turned.yawRadPerS, pitchRadPerS: turned.pitchRadPerS };
     // A view at rest is the mouse's alone.
     if (turned.yawRadPerS !== 0 || turned.pitchRadPerS !== 0) camera.quaternion.setFromEuler(view.set(turned.pitchRad, turned.yawRad, 0));
@@ -98,7 +102,7 @@ function useKeyLook(pressedCodes: RefObject<ReadonlySet<string>>) {
 }
 
 /** Mouse look by pointer lock, keys to turn, walk or fly, the wheel to climb, R to return to the start. */
-export function WalkControls({ mode, limits, onLockChange, onLiftOff, walker }: WalkControlsProps) {
+export function WalkControls({ mode, limits, lookFactor = 1, onLockChange, onLiftOff, walker }: WalkControlsProps) {
   const pressedCodes = usePressedMoveKeys();
   const camera = useThree((state) => state.camera);
   const velocity = useRef<Vec3>(AT_REST);
@@ -108,7 +112,7 @@ export function WalkControls({ mode, limits, onLockChange, onLiftOff, walker }: 
   const reportUnlocked = useCallback(() => onLockChange(false), [onLockChange]);
 
   useWalkerPlacing(limits, velocity, walker);
-  useKeyLook(pressedCodes);
+  useKeyLook(pressedCodes, lookFactor);
 
   useFrame((_, delta) => {
     const seconds = Math.min(delta, LONGEST_FRAME_S);
@@ -128,5 +132,5 @@ export function WalkControls({ mode, limits, onLockChange, onLiftOff, walker }: 
     velocity.current = moved.velocity;
   });
 
-  return <PointerLockControls selector={`[${POINTER_LOCK_ATTRIBUTE}]`} onLock={reportLocked} onUnlock={reportUnlocked} />;
+  return <PointerLockControls pointerSpeed={lookFactor} selector={`[${POINTER_LOCK_ATTRIBUTE}]`} onLock={reportLocked} onUnlock={reportUnlocked} />;
 }

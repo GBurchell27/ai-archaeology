@@ -33,7 +33,7 @@ Work that keeps the live site running, accounts, the existing splats, and decisi
 These are not new milestones.
 
 - The Giza walk stands on a 6 km GEM-15 ground with a Sentinel-2 drape. What remains of the plateau is M1.
-- A separate photograph spike is testing openly licensed pictures of the Sphinx, the Sphinx Temple and the Valley Temple. It does not train a splat and it does not change the app. No second harvest.
+- The Sphinx photograph study led to a walk trained on Commons photographs. The December follow-up improved the viewer and reviewed additional photographs locally. See [the task list](todo.md) for remaining coverage checks.
 - Single-pass SAR Doppler tomography is [issue 17](https://github.com/GBurchell27/ai-archaeology/issues/17) and `docs/sar/`. The 2022 method paper was retracted on 10 August 2026 (`docs/sar/method-audit.md`). No drawing of shafts until Gate C.
 - On 2026-11-28 the open issue list held issue 17 only. This repository has no `competitor-idea` label. No text or data was taken from Ancient Content, from Hancock's books, or from the series, beyond naming the works and the sites they feature.
 

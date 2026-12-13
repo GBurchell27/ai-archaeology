@@ -60,7 +60,7 @@ export const GIZA_SURROUND_SOURCES: readonly ModelSource[] = [...Object.values(G
 
 /** One or two sentences for the model's note. */
 export const GIZA_SURROUND_NOTE =
-  "The Sphinx is ten plain boxes of the sizes Lehner measured, 72.55 m long and 20.22 m high, with no face and no curve; where its head stands along the body and the heights of its elbows, haunches and rump are approximate. " +
-  "It, the outlines of the Sphinx Temple and the valley temple, and the causeway's lower end are placed from Lehner's plans to about 10 m, on a ground that does not show the hollow the Sphinx sits in, so its western end is sunk in the slope. " +
-  "The causeway is drawn 495 m long and 8.29 m wide at the bearing Nell and Ruggles measured; its upper end may be 15 m out, and the temple it led to is not drawn. " +
+  "The Sphinx follows Lehner’s length of 72.55 m and height of 20.22 m. The face, contours, weathering and position of the head are approximate. " +
+  "It, the outlines of the Sphinx Temple and the valley temple, and the causeway's lower end are placed from Lehner's plans to about 10 m, with an estimated level floor under the statue. The quarry walls are omitted. " +
+  "The causeway is drawn 495 m long and 8.29 m wide at the bearing Nell and Ruggles measured; its upper end may be 15 m out. " +
   "The three small pyramids south of the third are solids of the sizes Perring measured in 1837, placed from Lehner's map to about 10 m; the even narrowing of the two stepped ones is approximate.";

@@ -1,6 +1,6 @@
 /**
- * The Great Sphinx of Giza as a plain massing of ten boxes: two forepaws, elbows, chest, trunk, haunches, rump, neck,
- * face and headdress. A diagram of its measured sizes, not a portrait: no face, no curve and no masonry is drawn.
+ * The Great Sphinx of Giza has ten reference boxes for dimensions and collision: two forepaws, elbows, chest, trunk, haunches, rump, neck,
+ * face and headdress. The visible contours and estimated face are in gizaSphinxSurface.ts.
  * Figures and plan maths only: `components/walk/GizaSurroundings.tsx` draws it.
  *
  * It is in the standing model and not in a hypothesis layer (docs/philosophy.md, principles 3 and 9): the statue
@@ -48,7 +48,7 @@
  *
  * Limits. The Sphinx sits in a quarried hollow about 2.5 m above the terrace of the temples in front of it and up to
  * 11.5 m below the causeway beside it ([L] pp. 22 and 155). The walk's ground is a 15 m surface model, which shows
- * none of that, so the boxes stand on the lowest ground found under them and the hollow is not drawn.
+ * none of that. gizaSphinxFloor.ts levels the display grid beneath the statue. The quarry walls are unknown here.
  */
 
 import type { Block, ModelSource, PlanPoint } from "./enclosureModel";
@@ -233,7 +233,7 @@ export function sphinxLandmarkPlace(sphinx: PlacedSphinx): LandmarkPlace {
 }
 
 /** [EST] Where a "Show me" would stand the walker: this far east of the paw tips and north of the long axis, looking at the head this high above the floor. */
-const VIEW_FROM = { eastOfPawTipsM: 34, northOfAxisM: 34, lookAboveFloorM: 13 } as const;
+const VIEW_FROM = { eastOfPawTipsM: 7, northOfAxisM: 21, lookAboveFloorM: 10 } as const;
 
 /**
  * A place to see the Sphinx from, three-quarters on from the north-east, clear of both temples' outlines. A camera

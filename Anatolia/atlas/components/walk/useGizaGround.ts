@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { gizaPyramids } from "@/lib/walk/gizaModel";
+import { gizaSurroundings } from "@/lib/walk/gizaSurroundings";
+import { withSphinxFloor } from "@/lib/walk/gizaSphinxFloor";
 import { loadGizaTerrain } from "@/lib/walk/gizaTerrainLoad";
 import type { GizaTerrain } from "@/lib/walk/gizaTerrain";
 
@@ -15,7 +18,7 @@ export function useGizaGround(enabled: boolean): GizaGroundState {
     let cancelled = false;
     loadGizaTerrain().then(
       (loaded) => {
-        if (!cancelled) setTerrain(loaded);
+        if (!cancelled) setTerrain(withSphinxFloor(loaded, gizaSurroundings(gizaPyramids()).sphinx));
       },
       (reason: unknown) => {
         if (!cancelled) setError(reason instanceof Error ? reason : new Error("Giza ground did not load"));

@@ -1,4 +1,5 @@
-import { splatRecordCount } from "@/lib/walk/splatFile";
+import { splatInMetres } from "@/lib/walk/splatFile";
+import { WALK_SITES } from "@/lib/walk/walkSites";
 
 type SplatHold = {
   consumers: number;
@@ -80,8 +81,8 @@ function abortError(): DOMException {
 async function objectUrlForSplat(splatUrl: string, signal: AbortSignal): Promise<string> {
   const response = await fetch(splatUrl, { signal });
   if (!response.ok) throw new Error(`Splat file answered ${response.status}`);
-  const bytes = await response.blob();
+  const bytes = await response.arrayBuffer();
   if (signal.aborted) throw abortError();
-  if (splatRecordCount(bytes.size) === null) throw new Error("Splat file was not a splat");
-  return URL.createObjectURL(bytes);
+  const site = WALK_SITES.find((entry) => entry.splatUrl === splatUrl);
+  return URL.createObjectURL(splatInMetres(bytes, site?.alignment.scale ?? 1));
 }

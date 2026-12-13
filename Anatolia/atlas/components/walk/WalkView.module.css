@@ -109,6 +109,7 @@
 .disclosure summary:focus-visible { outline-offset: -3px; }
 .disclosure summary:hover, .disclosure[open] summary { color: var(--globe-ochre); }
 .disclosure p { margin: 0; padding: 0 13px 8px; }
+.angles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 2px 13px 13px; }
 
 .legend { display: grid; gap: 6px; margin: 0; padding: 2px 13px 11px; }
 .legendRow { display: grid; grid-template-columns: 9.8em 1fr; gap: 10px; align-items: baseline; }
@@ -201,7 +202,7 @@
     padding-inline: 16px;
   }
   /* Here the footer has the foot of the screen, so the one line stays above it. */
-  .prompt[data-compact="true"] { bottom: 200px; }
+  .prompt[data-compact="true"] { bottom: 96px; }
   .chrome:has(.footer details[open]) .prompt { display: none; }
 }
 /* Too narrow for two columns: the footer takes the bottom edge and the column ends above it. */

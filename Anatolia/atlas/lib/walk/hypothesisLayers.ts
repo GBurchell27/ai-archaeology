@@ -5,10 +5,12 @@
 
 import type { ModelSource } from "./enclosureModel";
 
-export type HypothesisLayerId = "roofs" | "surroundings" | "backfill" | "casing" | "section" | "muonVoids";
+export type HypothesisLayerId = "roofs" | "surroundings" | "backfill" | "casing" | "section" | "muonVoids" | "osiris";
 
 /** A place to stand and a point to look at, in walk metres from the walker's start. Only a camera position, never a find. */
 export type LayerViewpoint = {
+  /** The target height is relative to the terrain at the target. */
+  relativeToGround?: boolean;
   standAt: readonly [x: number, z: number];
   lookAt: readonly [x: number, y: number, z: number];
 };
