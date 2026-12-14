@@ -89,4 +89,4 @@ node --experimental-strip-types scripts/check_site_news.mts
 - Do not copy third-party text. That includes news articles and other atlases, such as Ancient Content. Paraphrase, and link the source.
 - Keep large rasters out of git. `data/` and `outputs/` are ignored, along with the raster types listed in `.gitignore`. Document a download with a script under `scripts/` instead of committing the file. Do not run a download unless the person responsible for this repository has asked for it.
 
-Questions: contact via the contact page.
+Questions: open a [GitHub issue](https://github.com/GBurchell27/ai-archaeology/issues).
