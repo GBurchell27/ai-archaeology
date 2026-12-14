@@ -1,0 +1,47 @@
+name: Bug
+description: Something in the atlas is broken or confusing
+title: ""
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. The short guide is CONTRIBUTING.md. Do not include precise coordinates of a candidate or unpublished site.
+  - type: dropdown
+    id: view
+    attributes:
+      label: Which view
+      options:
+        - Globe
+        - Anatolia map
+        - Place close-up
+        - Walk
+        - A written page (puzzles, privacy, a share link)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, and what you saw. A site id or a page address is enough. No latitude or longitude.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Chrome on Android, Firefox on Windows, …
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you submit
+      options:
+        - label: This report has no precise coordinates of a candidate or unpublished site.
+          required: true

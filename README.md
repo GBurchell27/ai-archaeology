@@ -245,6 +245,10 @@ A separate slice standardises public terrain from Ireland, the United States, an
 python scripts/run_cross_region_smoke.py
 ```
 
+## Contributing
+
+New contributors are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to run the atlas, how to add or correct a site or a news item, and the rules on coordinates, sources and licences. Pull requests are reviewed by an AI QA reviewer. George decides what is merged.
+
 ## What this does not do
 
 - **It does not find sites.** Every point on the globe was published by someone else first. Nothing here detects, predicts, or confirms a site, and nothing ranks candidates or draws a review map.

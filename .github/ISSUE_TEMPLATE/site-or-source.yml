@@ -1,0 +1,52 @@
+name: Site or source
+description: Suggest or correct a published site, a source, or a news item
+title: ""
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for a published site, a correction to one, or a news report about a site the atlas already holds. A candidate is not a discovery. Read CONTRIBUTING.md.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What this is
+      options:
+        - Suggest a published site
+        - Correct a site that is already listed
+        - Add or correct a news item
+        - Correct a source or a citation
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      description: The published name. A Wikidata QID helps. Do not add a latitude or longitude.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change
+      description: One or two sentences in your own words. Do not paste an article.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source you opened
+      description: A link to the paper, museum page, or news report.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you submit
+      options:
+        - label: This is a published site, or I have left any unpublished place out. I have not called a candidate a discovery.
+          required: true
+        - label: I wrote the note myself. I did not copy article text or text from another atlas.
+          required: true
+        - label: There are no precise coordinates of a candidate or unpublished site.
+          required: true
