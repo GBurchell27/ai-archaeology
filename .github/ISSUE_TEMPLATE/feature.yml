@@ -1,0 +1,31 @@
+name: Feature idea
+description: A small idea for the atlas
+title: ""
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. A theory stays labelled as a claim, with the evidence for and against it. The project is strictly non-political. Read CONTRIBUTING.md.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What a visitor would be able to do, and which view it belongs in.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it helps
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you submit
+      options:
+        - label: This does not add precise coordinates of a candidate or unpublished site, and it does not call a candidate a discovery.
+          required: true
+        - label: If this is about a disputed or retracted claim, it should be flagged, not presented as a finding.
+          required: true
