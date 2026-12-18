@@ -26,3 +26,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 2px solid #f6f1e8;
   outline-offset: 2px;
 }
+
+.atlas .skip-search {
+  position: fixed;
+  pointer-events: auto;
+  transition: none;
+  z-index: 9999;
+  top: 0.75rem;
+  left: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  background: #142433;
+  color: #fff;
+  border-radius: 0.5rem;
+  transform: translateY(calc(-100% - 1rem));
+}
+
+.atlas .skip-search:focus {
+  transform: none;
+  outline: 3px solid #142433;
+  outline-offset: 2px;
+}
