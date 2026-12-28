@@ -108,7 +108,8 @@ check("each undated catalogue stop is drawn only while the tour names it", undat
   return siteMatches(core, row, revealed, ["tell"]) && !siteMatches(core, row, hidden, ["tell"]);
 }));
 
-const { nearbyStops } = await import("../lib/world/nearMe.ts");
+const { cataloguePoint, nearbyArrivalLook, nearbyStops } = await import("../lib/world/nearMe.ts");
+const { isInsideAtlasBounds } = await import("../lib/globe/handoff.ts");
 const pins = JSON.parse(readFileSync(join(root, "public/world/core.json"), "utf8"));
 const city = { latitude: 37.16, longitude: 38.79 };
 const ranked = nearbyStops(pins, city);
@@ -119,6 +120,14 @@ check("no distant stops", !nearbyStops(pins, { latitude: 0, longitude: 0 }).leng
 check("ignore non-tour pins even at zero distance", !nearbyStops({
   id: ["unknown"], name: ["Unknown"], lon: [city.longitude], lat: [city.latitude],
 }, city).length);
+const harran = cataloguePoint(pins, "658427");
+const harranLook = harran ? nearbyArrivalLook(pins, harran) : null;
+check("Harran is a catalogue town", harran !== null);
+check("a Harran choice looks over south-east Türkiye", !!harranLook && isInsideAtlasBounds(harranLook));
+check("that look stays above the Turkey handoff", !!harranLook && harranLook.altitude >= 510_000);
+const giza = { latitude: 29.98, longitude: 31.13 };
+const gizaLook = nearbyArrivalLook(pins, giza);
+check("a distant origin with no stops stays where it is", gizaLook.longitude === giza.longitude && gizaLook.latitude === giza.latitude);
 
 if (failed > 0) {
   console.error(`${failed} failed`);

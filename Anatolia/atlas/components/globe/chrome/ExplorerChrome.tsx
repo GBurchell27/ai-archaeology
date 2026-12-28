@@ -103,6 +103,7 @@ export const ExplorerChrome = memo(function ExplorerChrome(props: ExplorerChrome
               featured={catalogue?.featured ?? []}
               tourLength={tour.stops.length}
               onVisit={selection.visitById}
+              onFlyToLook={selection.flyToLook}
               onRandom={explorer.visitRandomWonder}
               onStartTour={tour.start}
               onClose={closePanel}

@@ -17,15 +17,22 @@ try {
       success({ coords: { latitude: 37.16123, longitude: 38.79123 } });
     };
   });
-  await page.goto(new URL("/", ATLAS_URL).href, { waitUntil: "domcontentloaded" });
+  await page.goto(new URL("/?view=globe&lon=31.13&lat=29.98&alt=1400", ATLAS_URL).href, { waitUntil: "domcontentloaded" });
   const click = async selector => (await page.waitForSelector(selector, { visible: true })).click();
   await click('[data-action="open-wonders"]');
   await click('[data-action="near-me"]:enabled');
+  await page.waitForFunction(() => document.body.innerText.includes("Near me covers the Taş Tepeler tour stops in south-east Türkiye."));
   const locate = '[data-role="near-me"] button::-p-text(Use my location)';
   await click(locate);
   await page.waitForFunction(() => document.body.innerText.includes("Location unavailable"));
   await click('[data-role="near-me"] button::-p-text(Harran)');
   await page.waitForSelector("[data-near]");
+  await page.waitForFunction(() => {
+    const query = new URLSearchParams(location.search);
+    const lon = Number(query.get("lon"));
+    const lat = Number(query.get("lat"));
+    return lon > 37 && lon < 41 && lat > 36 && lat < 39;
+  });
   await click(locate);
   await page.waitForFunction(() => document.querySelector("[data-near]")?.dataset.near === "Q1117607");
   assert.ok(await page.$eval('[data-role="near-me"]', el => el.clientHeight < innerHeight * 0.8));
