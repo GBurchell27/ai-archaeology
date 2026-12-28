@@ -70,6 +70,7 @@ Things that catch people out:
 - `GlobeControls` raycasts the tiles only, so points and atmosphere shells never become the drag pivot. Give a new mesh a no-op `raycast`.
 - Draw order is set by `renderOrder`: ice and sea level 2, model overlay 3, haze 4, glow 5, site points 6 and above.
 - The camera cannot come closer than 60 km. Detail belongs to the place view.
+- Wheel zoom uses `GlobeControls` with `zoomSpeed` 3, so one mouse notch changes altitude by about a fifth. The library default of 1 is about 6–7.5% and takes several dozen notches to reach a region. Each wheel event is applied as it arrives: the controls otherwise add pending notches and spend them on the next frame, which on a slow frame becomes one oversized jump.
 - `GlobeView` reports the look (centre point and altitude) about 8 times a second. Keep it in a ref unless the component really must re-render.
 
 **Imagery.** `lib/globe/basemaps.ts` lists the basemaps. The first is the default. If its host does not answer a probe, the second is used. Tiles are streamed and never stored. The Base map section of the settings panel offers every entry; until the visitor picks one, the default and its fallback apply. The choice is kept in `useGlobeExplorer`, and `GlobeExplorer` hands the entry to `GlobeView`. The attribution line under the globe comes from the same entry.
