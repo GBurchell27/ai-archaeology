@@ -2,6 +2,7 @@
 
 import { memo, useMemo, useState } from "react";
 import { NearMePanel } from "./NearMePanel";
+import type { GlobeLook } from "@/lib/globe/ellipsoid";
 import type { FeaturedSite, SiteColumns } from "@/lib/world/catalogueTypes";
 import { TAS_TEPELER_TOUR, WONDERS_TOUR } from "@/lib/world/guidedTours";
 import { WONDER_STATUS, categoryTitle, groupWonders, type WonderGrouping } from "@/lib/world/wonders";
@@ -23,6 +24,7 @@ export function WondersPanel(props: {
   featured: FeaturedSite[];
   tourLength: number;
   onVisit(siteId: string): void;
+  onFlyToLook(look: GlobeLook): void;
   onRandom(): void;
   onStartTour(tourId: string, stop?: string): void;
   onClose(): void;

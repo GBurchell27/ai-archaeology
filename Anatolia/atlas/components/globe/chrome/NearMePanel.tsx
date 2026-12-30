@@ -1,7 +1,8 @@
 import { useState } from "react";
+import type { GlobeLook } from "@/lib/globe/ellipsoid";
 import type { SiteColumns } from "@/lib/world/catalogueTypes";
 import { TAS_TEPELER_TOUR } from "@/lib/world/guidedTours";
-import { cataloguePoint, nearbyStops } from "@/lib/world/nearMe";
+import { cataloguePoint, nearbyArrivalLook, nearbyStops } from "@/lib/world/nearMe";
 import { PanelShell } from "./PanelShell";
 import ui from "./chrome.module.css";
 import styles from "./WondersPanel.module.css";
@@ -10,38 +11,43 @@ type Props = {
   core: SiteColumns;
   onVisit(id: string): void;
   onStartTour(id: string, stop?: string): void;
+  onFlyToLook(look: GlobeLook): void;
   onBack(): void;
   onClose(): void;
 };
 
-function useNearby(core: SiteColumns) {
+function useNearby(core: SiteColumns, onFlyToLook: (look: GlobeLook) => void) {
   const [origin, setOrigin] = useState("");
   const [rows, setRows] = useState<ReturnType<typeof nearbyStops>>([]);
   const pending = origin === "Locating…";
+  function showFrom(from: { longitude: number; latitude: number }, label: string) {
+    setOrigin(label);
+    setRows(nearbyStops(core, from));
+    onFlyToLook(nearbyArrivalLook(core, from));
+  }
   function locate() {
     const failed = () => setOrigin("Location unavailable. Choose a town below.");
     if (!navigator.geolocation) return failed();
     setRows([]);
     setOrigin("Locating…");
     navigator.geolocation.getCurrentPosition(({ coords }) => {
-      setRows(nearbyStops(core, coords));
-      setOrigin("Your location");
+      showFrom(coords, "Your location");
     }, failed, { timeout: 10000 });
   }
   function town(id: string) {
     const point = cataloguePoint(core, id);
     if (!point) return;
-    setOrigin(point.name);
-    setRows(nearbyStops(core, point));
+    showFrom(point, point.name);
   }
   return { rows, origin, pending, locate, town };
 }
 
 export function NearMePanel(props: Props) {
-  const { rows, origin, pending, locate, town } = useNearby(props.core);
+  const { rows, origin, pending, locate, town } = useNearby(props.core, props.onFlyToLook);
   const far = origin === "Your location" && !rows.length;
   return (
     <PanelShell dataRole="near-me" eyebrow="Taş Tepeler" title="Near me" closeName="Near me" onClose={props.onClose}>
+      <p>Near me covers the Taş Tepeler tour stops in south-east Türkiye.</p>
       {!rows.length && <p>The atlas never saves or sends your position.</p>}
       <div className={styles.actions}>
         <button type="button" className={ui.button} disabled={pending} onClick={locate}>Use my location</button>
