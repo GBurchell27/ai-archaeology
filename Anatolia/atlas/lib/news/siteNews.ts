@@ -34,8 +34,8 @@ export interface NewsItem {
 const SAYBURC_IDS = ["sayburc", "Q115679382"] as const;
 /**
  * Sefer Tepe as the world catalogue holds it (English Wikipedia, Viranşehir): Q118133735.
- * Q134611641 is another item titled Sefer Tepe, plotted on Göbekli Tepe.
- * It is not this site, and it is not Göbekli Tepe, so it is not listed here.
+ * Q134611641 was a duplicate Wikidata item titled Sefer Tepe, plotted on Göbekli Tepe.
+ * It is excluded from the catalogue. It is not this site, and it is not Göbekli Tepe.
  */
 const SEFER_TEPE_IDS = ["Q118133735"] as const;
 /**

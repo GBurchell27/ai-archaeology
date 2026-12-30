@@ -14,6 +14,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
+from ai_archaeology.world.exclusions import drop_excluded
 from ai_archaeology.world.featured import load_featured, load_featured_coordinates, with_coordinate_fixes
 from ai_archaeology.world.dating import (
     apply_featured, attach_radiocarbon, drop_implausible_dates, is_dated, read_radiocarbon_sites,
@@ -80,7 +81,9 @@ def merge_and_date(featured_monuments: list[dict]) -> list[WorldSite]:
     with_radiocarbon = attach_radiocarbon(outcome.sites, radiocarbon_sites)
     attached = sum(site.datingSource == "c14" for site in with_radiocarbon)
     print(f"radiocarbon: {len(radiocarbon_sites)} dated sites read, {attached} attached to undated pins")
-    return with_radiocarbon
+    kept, dropped = drop_excluded(with_radiocarbon)
+    print(f"excluded duplicates: {len(dropped)}" + (f" ({', '.join(dropped)})" if dropped else ""))
+    return kept
 
 
 def report_sites(merged_sites: list[WorldSite]) -> None:
