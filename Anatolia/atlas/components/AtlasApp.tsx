@@ -155,6 +155,9 @@ export function AtlasApp({ regional, initialLook, initialSiteId, onExitToGlobe, 
 
   return (
     <div className="atlas" data-has-panel={panelOpen ? "true" : "false"} data-has-landscape={landscapeOpen} data-theory={theoryLens.theoryId ?? ""}>
+      <button type="button" className="skip-search" onClick={() => searchRef.current?.focus()}>
+        Skip to search
+      </button>
       <div className={busy ? "progress is-on" : "progress"} data-busy={busy ? "true" : "false"} />
       <AtlasScene
         metadata={metadata}
