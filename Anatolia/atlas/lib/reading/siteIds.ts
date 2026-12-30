@@ -7,7 +7,8 @@
  * Turkish Göbekli Tepe: the curated pin and Wikidata Q214944.
  * The catalogue stores Pleiades 245438984 on that Wikidata record. The merge absorbed it, so it is not its own pin.
  * Pleiades 961911 is a different place (the Merv Oasis) and stays its own catalogue pin.
- * Q134611641 is a Sefer Tepe record plotted on Göbekli Tepe. It is not this site.
+ * Q134611641 was a duplicate Sefer Tepe item plotted on Göbekli Tepe. It is excluded
+ * from the catalogue and is not this site.
  */
 export const GOBEKLI_TEPE_IDS = ["gobekli-tepe", "Q214944"] as const;
 export const KARAHAN_TEPE_IDS = ["karahan-tepe", "Q5996986"] as const;

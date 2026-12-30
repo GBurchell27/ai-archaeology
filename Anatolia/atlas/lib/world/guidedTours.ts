@@ -50,8 +50,9 @@ export const WONDERS_TOUR: GuidedTour = {
 
 /**
  * Published Taş Tepeler places the world catalogue already holds.
- * Hamzan is the catalogue's "Hamzan Hill" (Q134960980). Q134611641 is a different
- * Sefer Tepe record plotted on Göbekli Tepe, and it is not a stop.
+ * Hamzan is the catalogue's "Hamzan Hill" (Q134960980). The tour uses Q118133735
+ * for Sefer Tepe. Q134611641 was a duplicate Wikidata item plotted on Göbekli Tepe
+ * and is excluded from the catalogue.
  * Kurt Tepe (Kurttepesi, Q119167492) and Taşlı Tepe (Taşlıtepe, Q119167992) are in the
  * catalogue, and so are Yoğunburç and Yenimahalle. All four stay off this route: the repository
  * has no account of them beyond a name.
