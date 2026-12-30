@@ -58,17 +58,18 @@ check("Pleiades 961911 stays its own catalogue place and is not an id of Göbekl
   catalogueIds.has("961911") && !namesId(GOBEKLI_TEPE_IDS, "961911") && !namesId(TAS_TEPELER_IDS, "961911"));
 check("Pleiades 961911 gets none of Göbekli Tepe's reading or follow links",
   readingListForSite("961911").length === 0 && followLinksForSite("961911").length === 0);
-check("Q134611641 stays its own catalogue place and gets none of Göbekli Tepe's reading or follow links",
-  catalogueIds.has("Q134611641") && !namesId(GOBEKLI_TEPE_IDS, "Q134611641") && readingListForSite("Q134611641").length === 0 && followLinksForSite("Q134611641").length === 0);
+check("Q134611641 is not a catalogue place and gets none of Göbekli Tepe's reading or follow links",
+  !catalogueIds.has("Q134611641") && !namesId(GOBEKLI_TEPE_IDS, "Q134611641") && readingListForSite("Q134611641").length === 0 && followLinksForSite("Q134611641").length === 0);
+check("the kept Sefer Tepe record Q118133735 stays in the catalogue",
+  catalogueIds.has("Q118133735"));
 const turkishRecord = catalogueDetail("Q214944");
 const mervRecord = catalogueDetail("961911");
-const misplottedSefer = catalogueDetail("Q134611641");
 check("the Turkish catalogue record's Pleiades id is 245438984",
   turkishRecord?.ids?.pleiades === "245438984");
 check("Pleiades 961911's record does not name the Turkish site",
   mervRecord !== undefined && !Object.values(mervRecord.ids ?? {}).includes("Q214944") && !Object.values(mervRecord.ids ?? {}).includes("gobekli-tepe"));
-check("the Sefer Tepe record on Göbekli Tepe does not name the Turkish site",
-  misplottedSefer !== undefined && !Object.values(misplottedSefer.ids ?? {}).includes("Q214944"));
+check("the misplaced Sefer Tepe record is gone from its detail shard",
+  catalogueDetail("Q134611641") === undefined);
 const gobekliHrefs = [
   ...readingRowsForSite("gobekli-tepe"),
   ...readingRowsForSite("Q214944"),

@@ -59,6 +59,8 @@ A published site can join the featured list when it has a Wikidata item. The ste
 
 A published point that is plainly wrong is corrected only in `src/ai_archaeology/world/featured_coordinate_fixes.json`, only for a site already on the featured list, and only with a source that states the location.
 
+A duplicate Wikidata pin is dropped in `src/ai_archaeology/world/catalogue_exclusions.json`, with the item that is kept, a source, and a reason. The build applies that list, so a rebuild does not restore the extra pin. Do not add a site by typing a coordinate into the generated catalogue files.
+
 A theory or a reading is a separate record. [`docs/theories.md`](docs/theories.md) says how to add one: who proposes it, a source, and the evidence on both sides.
 
 ## Add or correct a news item

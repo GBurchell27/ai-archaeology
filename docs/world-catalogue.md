@@ -2,7 +2,7 @@
 
 Code: `src/ai_archaeology/world/`. Scripts: `scripts/fetch_world_*.py`, `scripts/fetch_featured_coordinates.py`, `scripts/build_world_catalogue.py`. Output: `Anatolia/atlas/public/world/`.
 
-The catalogue holds **published site records from open sources**. No detector output is an input, and no candidate or unpublished location may enter it. Numbers in this file are from the build of 19 November 2026, except the coverage and rough-location figures under "Known data problems", which are from the build of 17 November and were not recounted.
+The catalogue holds **published site records from open sources**. No detector output is an input, and no candidate or unpublished location may enter it. Numbers in this file are from the build of 19 November 2026, except the coverage and rough-location figures under "Known data problems", which are from the build of 17 November and were not recounted. The committed web files of 21 November 2026 held 118,486 sites. On 30 December 2026 one duplicate Wikidata pin, Q134611641, was removed from those files, leaving 118,485. A rebuild applies the same exclusion.
 
 ## Sources
 
@@ -54,7 +54,8 @@ Radiocarbon records are a different, smaller shape in `data/world/dating/xronos_
 3. **Featured curation.** Curated dates replace source dates. The curated category fills in a type only where the source said `other`. A featured monument that Wikidata did not return is added from its fetched coordinate. 23 were added that way in this build.
 4. **Merge** Wikidata with Pleiades.
 5. **Radiocarbon dating** of sites that still have no date.
-6. **Packing** into the web files. OpenStreetMap joins only here, as its own file.
+6. **Exclusions.** Records listed in `catalogue_exclusions.json` are dropped. Each entry names the Wikidata item that is kept, a source, and why the extra pin is a duplicate or a mislocated copy.
+7. **Packing** into the web files. OpenStreetMap joins only here, as its own file.
 
 Featured comes before the merge so that a featured monument is still de-duplicated against Pleiades. The later steps only date undated sites, so curated dates win.
 
@@ -70,7 +71,7 @@ Featured comes before the merge so that a featured monument is still de-duplicat
 
 When a place is absorbed, the Wikidata record wins: its name, point and type are kept. It gains the Pleiades id. If it has no date and the Pleiades place has one, it takes that date, and the Pleiades credit and licence are appended to its own.
 
-99,884 Wikidata records, 30 featured monuments added from their fetched coordinates, and 24,970 Pleiades places became 118,486 sites.
+99,884 Wikidata records, 30 featured monuments added from their fetched coordinates, and 24,970 Pleiades places became 118,486 sites. The committed catalogue now holds 118,485 after Q134611641 was excluded.
 
 ## The featured tier
 
@@ -106,6 +107,12 @@ A wrong location is fixed in `featured_coordinate_fixes.json`, and only there:
 ```
 
 The rule: **a fix must cite a published source that gives the location**, and say in `reason` how far off the Wikidata point is. A fix is allowed only for a monument on the featured list, and its coordinates are given to three decimals at most, about 100 m. A test enforces all of this. The file is for points that are wrong by more than about 10 km. It is not a place to refine a location by eye, and it is never a place for an unpublished one. There are three fixes today, each with a DOI. The better long-term fix is to correct Wikidata itself.
+
+### Drop a duplicate
+
+`catalogue_exclusions.json` is the rebuild-safe list of Wikidata items that must not appear as their own pins. Each entry has `keptId`, `source` and `reason`, and no coordinates. The build drops those ids after dating. Today the list holds one item: Q134611641, a second "Sefer Tepe" whose Italian Wikipedia article describes the Viranşehir site Q118133735, while its Wikidata point sits on Göbekli Tepe.
+
+A published site with no Wikidata or Pleiades point is not added by hand. Wikidata items Q6081271 (Söğüt Tarlası 1) and Q6086453 (Söğüt Tarlası 2) exist and have Turkish Wikipedia articles, but neither has a coordinate, so the harvest leaves them out. Biris Mezarlığı has no Wikidata item. Mendik Tepe's only Wikidata hit, Q31556234, is a hill in Mardin Province, not the Şanlıurfa excavation. Decimal points found on Vici.org (CC BY-SA), Wikimapia, an uncited Turkish Wikipedia coordinate, or the Şanlıurfa Culture Atlas (all rights reserved) are not catalogue sources.
 
 ## Radiocarbon dating
 
@@ -172,10 +179,10 @@ The whole folder is 48 MB and is committed. The sizes above are uncompressed. A 
 
 - **Type "other".** 20,287 sites, about one in six, have no usable type. Wikidata's class labels did not match any rule, or the item is typed only as "archaeological site". The type filter cannot separate them.
 - **Register stubs.** 77,588 sites have a sitelink count of 0. Many are a name, a point and a register number. They are real published records, and they carry little else.
-- **Sparse dating.** 30,737 of 118,486 sites have a date (25.9%). Of those, 21,492 come from Pleiades, 8,084 from Wikidata, 745 from radiocarbon and 416 from the featured list. A Wikidata "inception" is sometimes the year a monument was registered. Inceptions after 1900 on ancient types are dropped for that reason.
+- **Sparse dating.** 30,737 of 118,485 sites have a date (25.9%). Of those, 21,492 come from Pleiades, 8,084 from Wikidata, 745 from radiocarbon and 416 from the featured list. A Wikidata "inception" is sometimes the year a monument was registered. Inceptions after 1900 on ancient types are dropped for that reason.
 - **Uneven coverage.** Using rough longitude and latitude boxes, 89,503 of the 99,885 Wikidata records fall in Europe, 4,525 in Asia, 2,806 in Africa and the nearer Near East, 2,243 in North America, 680 in South America, and 73 in Oceania. Pleiades is 78% in the Europe box and has nothing outside the ancient Mediterranean world and the Near East. The OpenStreetMap megaliths are 98% European.
 - **Rough locations.** 709 sites carry a Pleiades location that is not marked precise. The globe draws them like any other point.
-- **Duplicates that survive.** Two records for one place stay separate when neither names the other's identifier and their folded names differ, however close they are. "Tumulus de Péré" and "Péré tumulus" are two pins. That is the price of never merging two different monuments.
+- **Duplicates that survive.** Two records for one place stay separate when neither names the other's identifier and their folded names differ, however close they are. "Tumulus de Péré" and "Péré tumulus" are two pins. That is the price of never merging two different monuments. A known duplicate Wikidata item is dropped through `catalogue_exclusions.json` instead.
 - **Castles and fortresses typed "other".** About 5,500 Wikidata records classed as castle, castle ruin, fortress or fortification match no type rule. The Pleiades mapping puts the same kinds under "enclosure". The Wikidata rules are left alone because the change would shift the suitability model's labels.
 - **OpenStreetMap overlap.** The megalith layer is not de-duplicated against the catalogue, by design. Switching it on shows some monuments twice.
 
@@ -209,6 +216,6 @@ All six are European or already in hand. None fixes the real gap, which is open,
 
 ## Tests
 
-`pytest tests/test_world_wikidata.py tests/test_world_pleiades.py tests/test_world_osm_megaliths.py tests/test_world_radiocarbon.py tests/test_world_featured.py tests/test_world_catalogue.py tests/test_world_catalogue_web.py`
+`pytest tests/test_world_wikidata.py tests/test_world_pleiades.py tests/test_world_osm_megaliths.py tests/test_world_radiocarbon.py tests/test_world_featured.py tests/test_world_exclusions.py tests/test_world_catalogue.py tests/test_world_catalogue_web.py`
 
 All inputs are synthetic, apart from the committed featured list.
